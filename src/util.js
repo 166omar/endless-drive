@@ -104,14 +104,50 @@ export class Geo {
       else this.quad(b1, b0, [cx + x0 * r1, y + h, cz + z0 * r1], [cx + x1 * r1, y + h, cz + z1 * r1], cc);
     }
   }
+  // Cylinder lying along z (exhaust tips, lamps).
+  tube(cx, cy, cz, r, len, n, col, capCol = null) {
+    const z0 = cz - len / 2, z1 = cz + len / 2;
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+      const x0 = Math.cos(a0) * r, y0 = Math.sin(a0) * r, x1 = Math.cos(a1) * r, y1 = Math.sin(a1) * r;
+      this.quad([cx + x0, cy + y0, z0], [cx + x0, cy + y0, z1], [cx + x1, cy + y1, z1], [cx + x1, cy + y1, z0], col);
+      this.tri([cx, cy, z1], [cx + x1, cy + y1, z1], [cx + x0, cy + y0, z1], capCol || col);
+      this.tri([cx, cy, z0], [cx + x0, cy + y0, z0], [cx + x1, cy + y1, z0], capCol || col);
+    }
+  }
   get count() {
     return this.p.length / 9;
   }
-  build() {
+  // crease = angle in degrees below which neighbouring faces are shaded as one smooth surface
+  build(crease = 0) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3));
+    const pos = new Float32Array(this.p);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.c), 3));
     g.computeVertexNormals();
+    if (crease > 0) {
+      const nrm = g.attributes.normal.array, out = new Float32Array(nrm.length);
+      const cosC = Math.cos((crease * Math.PI) / 180), map = new Map(), nv = pos.length / 3;
+      for (let v = 0; v < nv; v++) {
+        const key = Math.round(pos[v * 3] * 400) + ',' + Math.round(pos[v * 3 + 1] * 400) + ',' + Math.round(pos[v * 3 + 2] * 400);
+        let l = map.get(key);
+        if (!l) map.set(key, (l = []));
+        l.push(v);
+      }
+      for (const l of map.values()) {
+        for (const v of l) {
+          let x = 0, y = 0, z = 0;
+          const ax = nrm[v * 3], ay = nrm[v * 3 + 1], az = nrm[v * 3 + 2];
+          for (const u of l) {
+            const bx = nrm[u * 3], by = nrm[u * 3 + 1], bz = nrm[u * 3 + 2];
+            if (ax * bx + ay * by + az * bz >= cosC) { x += bx; y += by; z += bz; }
+          }
+          const len = Math.hypot(x, y, z) || 1;
+          out[v * 3] = x / len; out[v * 3 + 1] = y / len; out[v * 3 + 2] = z / len;
+        }
+      }
+      g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+    }
     g.computeBoundingSphere();
     return g;
   }

@@ -7,7 +7,7 @@ import { buildCar, disposeCar } from './cars/generator.js';
 import { makeCar, placeOnRoad, stepCar, autoInput } from './physics.js';
 import { initInput, readInput } from './input.js';
 import { startEngine, stopEngine, updateEngine, setMuted } from './audio.js';
-import { clamp } from './util.js';
+import { clamp, Geo, mulberry32 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -17,7 +17,7 @@ const THEME = alpine;
 
 // ---------- renderer ----------
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: save.quality === 'high', powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: save.quality !== 'low', powerPreference: 'high-performance' });
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2600);
 function resize() {
   const q = QUALITY[save.quality];
@@ -50,6 +50,29 @@ const sky = (() => {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   m.renderOrder = -1;
+  // far mountain ranges and a few clouds, so the horizon is never empty
+  const far = new Geo(), rnd = mulberry32(77);
+  const hz = new THREE.Color(THEME.sky.horizon), ridge = [hz.r * 0.62, hz.g * 0.72, hz.b * 0.86], ridge2 = [hz.r * 0.78, hz.g * 0.85, hz.b * 0.94];
+  for (const [rad, col, hi] of [[1750, ridge2, 300], [1600, ridge, 210]]) {
+    const n = 72;
+    let prev = null;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2, h = 40 + rnd() * hi * (0.4 + 0.6 * Math.abs(Math.sin(a * 2.3 + rad)));
+      const p = [Math.cos(a) * rad, i === n ? first : h, Math.sin(a) * rad];
+      if (i === 0) var first = h;
+      if (prev) far.quad2([prev[0], -260, prev[2]], [p[0], -260, p[2]], p, prev, col);
+      prev = p;
+    }
+  }
+  const cloud = [0.97, 0.98, 1];
+  for (let c = 0; c < 18; c++) {
+    const a = rnd() * Math.PI * 2, rad = 900 + rnd() * 600, y = 380 + rnd() * 320;
+    const cx = Math.cos(a) * rad, cz = Math.sin(a) * rad;
+    for (let k = 0; k < 4; k++) far.box(cx + (rnd() - 0.5) * 190, y + (rnd() - 0.5) * 26, cz + (rnd() - 0.5) * 190, 110 + rnd() * 120, 22 + rnd() * 26, 90 + rnd() * 90, cloud, rnd() * 3);
+  }
+  const fm = new THREE.Mesh(far.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false }));
+  fm.renderOrder = -1;
+  m.add(fm);
   return m;
 })();
 scene.add(sky);

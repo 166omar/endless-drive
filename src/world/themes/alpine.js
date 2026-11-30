@@ -5,6 +5,7 @@ import { DS } from '../road.js';
 const GRASS = rgb(0x6f9a45), GRASS2 = rgb(0x587f38), MEADOW = rgb(0x8fb257), ROCK = rgb(0x8b8d8f), ROCK2 = rgb(0x6f7275);
 const SNOW = rgb(0xe6ecf3), VERGE = rgb(0x7c9150), PINE = rgb(0x2f5d3a), PINE2 = rgb(0x24492d), TRUNK = rgb(0x5a4332);
 const WALL = rgb(0xefe6d2), WOOD = rgb(0x7a5234), WOOD2 = rgb(0x5f3f28), ROOF = rgb(0x4a3a33), WINDOW = rgb(0x2b3a4a);
+const BUSH = rgb(0x4f7a35), LEAF = rgb(0x5d9140), LEAF2 = rgb(0x86a83f), FLOWER1 = rgb(0xf2d23c), FLOWER2 = rgb(0xe9e6f2), FLOWER3 = rgb(0xc65ab0), SIGN = rgb(0xc8202a), WHITE = rgb(0xf3f3f0);
 const ASPH = rgb(0x3a3d42), RED = rgb(0xb5332e), STONE = rgb(0xa49f97);
 
 const HOTEL_GAP = 21000, HOTEL_FIRST = 2600;
@@ -65,6 +66,17 @@ const theme = {
 
   // trees and boulders on a terrain tile
   scatter(g, t) {
+    // low plants and stones close to the road
+    const small = Math.round(46 * t.density);
+    for (let n = 0; n < small; n++) {
+      const lx = t.rnd() * t.TILE, lz = t.rnd() * t.TILE, r = t.rnd(), r2 = t.rnd();
+      const d = t.distAt(lx, lz);
+      if (d < 11 || d > 70) continue;
+      const y = t.heightAt(lx, lz);
+      if (r < 0.5) g.cone(lx, y - 0.15, lz, 0.7 + r2 * 0.9, 0.25, 0.7 + r2 * 0.8, 5, shade(BUSH, 0.85 + r2 * 0.4));
+      else if (r < 0.72) g.cone(lx, y - 0.2, lz, 0.5 + r2 * 0.9, 0.2 + r2 * 0.3, 0.5 + r2 * 0.7, 5, shade(ROCK, 0.8 + r2 * 0.5));
+      else g.cone(lx, y - 0.05, lz, 0.35, 0.3, 0.32, 4, r2 < 0.33 ? FLOWER1 : r2 < 0.66 ? FLOWER2 : FLOWER3);
+    }
     const count = Math.round(64 * t.density);
     for (let n = 0; n < count; n++) {
       const lx = t.rnd() * t.TILE, lz = t.rnd() * t.TILE, r = t.rnd(), r2 = t.rnd();
@@ -78,6 +90,14 @@ const theme = {
       const slope = Math.abs(t.heightAt(lx + 3, lz) - y) + Math.abs(t.heightAt(lx, lz + 3) - y);
       if (slope > 4.2) {
         if (r2 < 0.3) g.cone(lx, y - 0.6, lz, 1.6 + r * 2, 0.5 + r, 1.6 + r * 1.8, 5, shade(ROCK, 0.85 + r2));
+        continue;
+      }
+      if (y < 40 && forest < 0.2 && r2 < 0.45) {
+        // broadleaf tree in the valleys
+        const th = 4 + r * 4, cr = 2.2 + r2 * 2.5, lc = r2 < 0.2 ? LEAF2 : LEAF;
+        g.cone(lx, y - 0.4, lz, 0.32, 0.22, th * 0.5, 5, TRUNK);
+        g.cone(lx, y + th * 0.35, lz, cr * 0.75, cr, th * 0.4, 6, shade(lc, 0.9));
+        g.cone(lx, y + th * 0.75, lz, cr, cr * 0.35, th * 0.5, 6, lc);
         continue;
       }
       const hgt = 6 + r * 7, rad = 1.7 + r2 * 1.3;
@@ -100,6 +120,15 @@ const theme = {
         continue;
       }
       if (hd < 110) continue;
+      // warning boards on the outside of sharp bends
+      const turn = road.th(i + 1) - road.th(i - 1);
+      if (Math.abs(turn) > 0.1 && i % 3 === 0) {
+        const off = Math.sign(turn) * (road.hw + 2.1);
+        const px = x + sx * off, pz = z + sz * off;
+        g.box(px, y + 0.75, pz, 0.08, 1.5, 0.08, STONE, -th);
+        g.box(px, y + 1.55, pz, 0.06, 0.6, 1.3, SIGN, -th);
+        for (const k of [-0.4, 0, 0.4]) g.box(px - Math.sin(th) * k, y + 1.55, pz + Math.cos(th) * k, 0.08, 0.42, 0.14, WHITE, -th);
+      }
       const h = hash2(i, 51, road.seed);
       if (h < 0.022) {
         const side = hash2(i, 52, road.seed) < 0.5 ? -1 : 1;

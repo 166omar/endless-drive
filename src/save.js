@@ -1,7 +1,7 @@
 // Settings and progress kept on the device.
 const KEY = 'endlessDrive1';
 const DEFAULTS = {
-  quality: 'low', sound: 'on', units: 'kmh', seed: 2026, carId: 'h01',
+  quality: 'medium', sound: 'on', units: 'kmh', seed: 2026, carId: 'h01',
   paint: {}, favs: [], pos: null, best: { top: 0, dist: 0 }, cam: 0,
 };
 export const save = { ...DEFAULTS };
