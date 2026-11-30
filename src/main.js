@@ -4,6 +4,7 @@ import { EndlessWorld } from './world/endless.js';
 import alpine from './world/themes/alpine.js';
 import { CARS, CATEGORIES, carById } from './cars/index.js';
 import { buildCar, disposeCar } from './cars/generator.js';
+import { modelManifest, loadCarModel, disposeModel } from './cars/models.js';
 import { makeCar, placeOnRoad, stepCar, autoInput } from './physics.js';
 import { initInput, readInput } from './input.js';
 import { startEngine, stopEngine, updateEngine, setMuted } from './audio.js';
@@ -120,14 +121,38 @@ let auto = params.get('auto') === '1';
 const autoOut = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 const camLoc = { i: 0, along: 0, lat: 0, y: 0, slope: 0, th: 0 };
 
+let modelToken = 0;
+const dropVisual = (v) => { v.parent?.remove(v); if (v.userData.model) disposeModel(v); else disposeCar(v); };
+// swap in a real 3D model for this car when one is listed (not on Low graphics)
+async function upgradeToModel() {
+  const token = ++modelToken, d = def;
+  const test = params.get('testModel');
+  const entry = test ? { file: test, flip: params.get('flip') === '1' } : (await modelManifest())[d.id];
+  if (!entry || (save.quality === 'low' && !test)) return;
+  try {
+    const m = await loadCarModel(entry, d.def, save.paint[d.id] ?? (entry.repaint ? d.def.paint : null));
+    if (token !== modelToken || d !== def) { disposeModel(m); return; }
+    const parent = visual.parent, pos = visual.position.clone(), rot = visual.rotation.clone();
+    dropVisual(visual);
+    visual = m;
+    visual.rotation.order = 'YXZ';
+    parent?.add(visual);
+    visual.position.copy(pos);
+    visual.rotation.copy(rot);
+    if (car) car.visual = visual;
+  } catch (e) {
+    console.warn('Model for ' + d.id + ' could not be loaded, keeping the built-in car.', e);
+  }
+}
 function setVisual() {
-  if (visual) { visual.parent?.remove(visual); disposeCar(visual); }
+  if (visual) dropVisual(visual);
   visual = buildCar(def.def, save.paint[def.id]);
   visual.rotation.order = 'YXZ';
   (state === 'drive' || state === 'paused' ? scene : garage).add(visual);
   if (visual.parent === garage) { visual.position.set(0, 0, 0); visual.rotation.set(0, 0, 0); }
   blob.scale.set(def.def.W * 1.5, def.def.L * 1.25, 1);
   if (car) { car.spec = def.spec; car.visual = visual; }
+  upgradeToModel();
 }
 
 function show(name) {
@@ -145,6 +170,13 @@ const unitName = () => (save.units === 'mph' ? 'mph' : 'km/h');
 const distText = (m) => (save.units === 'mph' ? (m / 1609.34).toFixed(1) + ' mi' : (m / 1000).toFixed(1) + ' km');
 
 // ---------- menu ----------
+// credit lines for any real 3D models in use (their licences require it)
+async function renderCredits() {
+  const m = await modelManifest();
+  const lines = [...new Set(Object.values(m).map((e) => e.credit).filter(Boolean))];
+  $('credits').hidden = !lines.length;
+  $('creditList').replaceChildren(...lines.map((t) => { const d = document.createElement('div'); d.textContent = t; return d; }));
+}
 function toMenu() {
   if (car) savePos();
   stopEngine();
@@ -154,6 +186,7 @@ function toMenu() {
   visual.rotation.set(0, 0, 0);
   for (const w of visual.userData.wheels) if (w.front) w.pivot.rotation.y = 0;
   $('pause').classList.remove('on');
+  renderCredits();
   $('mCarName').textContent = def.name;
   $('mMap').textContent = THEME.name;
   const b = save.best;
@@ -511,6 +544,7 @@ function registerSW() {
 
 // test and debug hooks
 window.__ed = {
+  get visual() { return visual; },
   get state() { return state; }, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
