@@ -176,12 +176,12 @@ function setVisual() {
 function show(name) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === name);
 }
-function toast(msg) {
+function toast(msg, ms = 2200) {
   const t = $('toast');
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove('on'), 2200);
+  toast.t = setTimeout(() => t.classList.remove('on'), ms);
 }
 const speedUnit = () => (save.units === 'mph' ? 2.23694 : 3.6);
 const unitName = () => (save.units === 'mph' ? 'mph' : 'km/h');
@@ -538,12 +538,30 @@ function boot() {
   if (auto || params.get('drive') === '1') startDrive(); else toMenu();
   requestAnimationFrame(frame);
   registerSW();
+  setupInstall();
 }
 function nextCam() {
   camMode = (camMode + 1) % 3;
   save.cam = camMode;
   persist();
   snapCam = true;
+}
+
+// "Install" button: puts the game on the home screen like an app
+function setupInstall() {
+  const btn = $('mInstall');
+  const installed = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const apple = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let evt = null;
+  if (installed) return;
+  if (apple) btn.hidden = false;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); evt = e; btn.hidden = false; });
+  addEventListener('appinstalled', () => { btn.hidden = true; toast('Installed. Open it from your home screen.', 5000); });
+  btn.onclick = async () => {
+    if (evt) { evt.prompt(); await evt.userChoice.catch(() => {}); evt = null; btn.hidden = true; }
+    else if (apple) toast('Tap the Share button, then "Add to Home Screen".', 7000);
+    else toast('Open the browser menu and choose "Add to Home screen" or "Install app".', 7000);
+  };
 }
 
 function registerSW() {
