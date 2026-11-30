@@ -1,6 +1,6 @@
 {
-  "name": "Endless Drive",
-  "short_name": "Endless Drive",
+  "name": "Endless 3D Drive",
+  "short_name": "Endless 3D",
   "description": "An endless open road for fast cars.",
   "start_url": "./index.html",
   "scope": "./",
