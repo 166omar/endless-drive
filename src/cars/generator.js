@@ -285,6 +285,10 @@ export function buildCar(def, paintHex) {
       x.tube(lx + s * 0.01, ly + 0.012, zOf(0.075), 0.055, 0.1, 10, LENS, LIGHT);
       x.tube(lx - s * 0.015, ly + 0.02, zOf(0.125), 0.045, 0.1, 10, LENS, LIGHT);
       x.box(lx - s * 0.03, ly + 0.03, zOf(0.165), 0.1, 0.02, 0.12, LIGHT, s * -0.16);
+    } else if (hl === 'round2x') {
+      // two round lamps side by side
+      x.tube(s * w * 0.72, y - 0.015, zOf(0.05), 0.085, 0.18, 10, TRIM, LIGHT);
+      x.tube(s * w * 0.46, y - 0.005, zOf(0.04), 0.075, 0.18, 10, TRIM, LIGHT);
     } else if (hl === 'tall') {
       x.box(s * w * 0.72, y - 0.04, zOf(0.045), 0.3, 0.16, 0.36, TRIM);
       x.box(s * w * 0.72, y - 0.035, zOf(0.045) + 0.03, 0.24, 0.11, 0.34, LIGHT);
@@ -352,6 +356,7 @@ export function buildCar(def, paintHex) {
     x.quad2(b, o(b), o(c), c, TRIM);
   });
   if (d.hoodVent) { const R = ring(fa + 0.035); x.box(0, R[0][1] + 0.004, R[0][2], R[1][0] * 1.5, 0.014, 0.4, DARK); both((s) => x.box(s * R[1][0] * 0.78, R[0][1] + 0.012, R[0][2], 0.03, 0.02, 0.42, shade(paint, 0.85))); }
+  if (d.bonnetScoop) { const R = ring(fa + 0.07); x.box(0, R[0][1] + 0.05, R[0][2], 0.5, 0.1, 0.5, paint); x.box(0, R[0][1] + 0.05, R[0][2] + 0.25, 0.42, 0.07, 0.02, DARK); }
   if (d.rearMesh) { const top = d.tailH - 0.2, bot = bottom(1) + 0.16; x.box(0, (top + bot) / 2, zT - 0.012, tlW * 0.92, top - bot, 0.03, DARK); for (let k = 1; k < 5; k++) x.box(0, bot + ((top - bot) * k) / 5, zT - 0.03, tlW * 0.9, 0.008, 0.01, TRIM); }
   if (d.vents) both((s) => { for (const k of [0, 0.07]) x.box(s * wAt(fa) * 0.55, belt(fa + 0.04) + 0.035, zOf(fa + 0.04) - k * 2, 0.3, 0.02, 0.09, DARK); });
   // wing
@@ -438,6 +443,7 @@ export function buildCar(def, paintHex) {
   else if (tl === 'round4') { for (const k of [-0.38, -0.21, 0.21, 0.38]) bl.tube(tlW * k, tlY, zl, 0.07, 0.04, 12, ONE); }
   else if (tl === 'round2') { for (const k of [-0.34, 0.34]) bl.tube(tlW * k, tlY, zl, 0.078, 0.04, 12, ONE); }
   else if (tl === 'block') { for (const s of [-1, 1]) bl.box(s * tlW * 0.36, tlY, zl, tlW * 0.2, 0.12, 0.03, ONE); }
+  else if (tl === 'tri') { for (const s of [-1, 1]) for (let k = 0; k < 3; k++) bl.box(s * tlW * (0.24 + 0.085 * k), tlY, zl, 0.045, 0.13, 0.03, ONE); }
   else if (tl === 'tall') { for (const s of [-1, 1]) bl.box(s * tlW * 0.44, tlY + 0.06, zl, 0.08, 0.28, 0.03, ONE); }
   const brakeMat = new THREE.MeshBasicMaterial({ color: 0x8a1010 });
   const brake = new THREE.Mesh(bl.build(), brakeMat);
