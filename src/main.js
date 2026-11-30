@@ -7,7 +7,7 @@ import { buildCar, disposeCar, setCarQuality } from './cars/generator.js';
 import { modelManifest, loadCarModel, disposeModel } from './cars/models.js';
 import { makeCar, placeOnRoad, stepCar, autoInput } from './physics.js';
 import { initInput, readInput } from './input.js';
-import { startEngine, stopEngine, updateEngine, setMuted } from './audio.js';
+import { startEngine, stopEngine, updateEngine, setMuted, ENGINES } from './audio.js';
 import { clamp, Geo, mulberry32 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -288,7 +288,7 @@ function renderCarInfo() {
   $('cBrand').textContent = def.brand;
   $('cName').textContent = def.model;
   const r = def.row;
-  const stat = [['Top speed', Math.round((r.v / 3.6) * speedUnit()) + ' ' + unitName()], ['0–100 km/h', r.t0.toFixed(1) + ' s'], ['Power', r.hp + ' hp'], ['Weight', r.kg + ' kg'], ['Drive', { rwd: 'Rear', awd: 'All-wheel', fwd: 'Front' }[r.drv] || 'Rear']];
+  const stat = [['Top speed', Math.round((r.v / 3.6) * speedUnit()) + ' ' + unitName()], ['0–100 km/h', r.t0.toFixed(1) + ' s'], ['Power', r.hp + ' hp'], ['Weight', r.kg + ' kg'], ['Drive', { rwd: 'Rear', awd: 'All-wheel', fwd: 'Front' }[r.drv] || 'Rear'], ['Engine', ENGINES[def.spec.audio]?.name || '']];
   $('cStats').replaceChildren(...stat.flatMap(([k, v]) => {
     const a = document.createElement('span'), b = document.createElement('b');
     a.textContent = k;

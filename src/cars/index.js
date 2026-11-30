@@ -17,21 +17,14 @@ export const CATEGORIES = [
   { id: 'formula', name: 'Formula', rows: formula },
 ];
 
-const SOUNDS = {
-  v12: { base: 105, rpm: 520, wave: 'sawtooth', sub: true },
-  v10: { base: 100, rpm: 500, wave: 'sawtooth', sub: true },
-  v8: { base: 80, rpm: 380, wave: 'sawtooth', sub: true },
-  w16: { base: 70, rpm: 330, wave: 'sawtooth', sub: true },
-  v6: { base: 90, rpm: 420, wave: 'square', sub: true },
-  flat6: { base: 110, rpm: 520, wave: 'sawtooth', sub: false },
-  flat4: { base: 75, rpm: 360, wave: 'square', sub: true },
-  i5: { base: 95, rpm: 430, wave: 'square', sub: true },
-  i4: { base: 95, rpm: 420, wave: 'sawtooth', sub: false },
-  i3: { base: 85, rpm: 400, wave: 'square', sub: false },
-  f12: { base: 170, rpm: 950, wave: 'sawtooth', sub: false },
-  f10: { base: 190, rpm: 1100, wave: 'sawtooth', sub: false },
-  f6: { base: 120, rpm: 640, wave: 'sawtooth', sub: true },
-  ev: { base: 180, rpm: 900, wave: 'sine', sub: false },
+// Which engine each car really has (keys are defined in src/audio.js).
+const ENGINE = {
+  h01: 'v8ft', h02: 'v8ft', h03: 'w16', h04: 'w16', h05: 'w16', h06: 'v12t', h07: 'v12t', h08: 'v12', h09: 'v8ft', h10: 'ev',
+  s01: 'v8ft', s02: 'v8ft', s03: 'v12', s04: 'v12', s05: 'v10u', s06: 'v12', s07: 'flat6', s08: 'v10', s09: 'v8ft', s10: 'v6t',
+  r01: 'flat4t', r02: 'i4t', r03: 'i3t', r04: 'i5t', r05: 'v6', r06: 'i4t', r07: 'i4t', r08: 'i4t', r09: 'i4t', r10: 'i4t',
+  g01: 'flat6', g02: 'v8ft', g03: 'v8', g04: 'v8t', g05: 'v8f',
+  c01: 'v4t', c02: 'v6t', c03: 'v6d', c04: 'r4', c05: 'flat6t',
+  f01: 'f8', f02: 'f12', f03: 'f12', f04: 'f10', f05: 'f6',
 };
 
 // Turn real-world figures into the numbers the driving model uses.
@@ -61,7 +54,7 @@ export function specFrom(row, def) {
     brake: 9.5 + g * 4.5,
     maxSteer: row.steer ?? 0.52, steerFall: 0.055,
     gears: row.gears ?? 6, drv: row.drv ?? 'rwd',
-    audio: SOUNDS[row.snd] || SOUNDS.v8,
+    audio: ENGINE[row.id] || 'v8',
   };
 }
 
