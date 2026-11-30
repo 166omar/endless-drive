@@ -12,7 +12,7 @@ export class Road {
     this.theme = theme;
     this.seed = seed;
     this.hw = theme.road.hw;
-    this.barrier = this.hw + 1.0;
+    this.barrier = this.hw + (theme.road.runoff ?? 1.0);
     // lanes: positive side = left of travel (same direction as the player), negative = oncoming
     const n = theme.road.lanes || 1;
     this.lanesPerSide = n;
@@ -185,11 +185,16 @@ export function buildRoadChunk(road, c, theme) {
   kinds.push('shoulder');
   lats.push(hw + 2.8);
   const N = lats.length;
+  const bump = theme.bump || null, plain = theme.road.lines === false;
   const row = (i) => {
     const x = road.x(i) - ax, y = road.y(i), z = road.z(i) - az, th = road.th(i);
     const sx = Math.sin(th), sz = -Math.cos(th);
     const pts = new Array(N);
-    for (let k = 0; k < N; k++) pts[k] = [x + sx * lats[k], y + (k === 0 || k === N - 1 ? -0.42 : 0.03), z + sz * lats[k]];
+    for (let k = 0; k < N; k++) {
+      const edge = k === 0 || k === N - 1;
+      const b = bump ? bump(road.x(i) + sx * lats[k], road.z(i) + sz * lats[k], false) * (edge ? 0.3 : 1) : 0;
+      pts[k] = [x + sx * lats[k], y + (edge ? -0.42 : 0.03) + b, z + sz * lats[k]];
+    }
     return pts;
   };
   let A = row(i0);
@@ -203,6 +208,7 @@ export function buildRoadChunk(road, c, theme) {
       const kind = kinds[k];
       let cc = as;
       if (kind === 'shoulder') cc = shade(shoulder, 0.9 + 0.2 * hash2(i, k, 3));
+      else if (plain) cc = shade(as, (kind === 'lane' ? (k % 4 === 3 ? 0.86 : 1.04) : 0.95) + 0.1 * hash2(i, k, 9)); // wheel ruts and loose patches
       else if (kind === 'edge') cc = line;
       else if (kind === 'dash') cc = dash ? line : as;
       else if (kind === 'centre') cc = n > 1 || dash ? centre : as;
@@ -210,7 +216,7 @@ export function buildRoadChunk(road, c, theme) {
       g.quad(A[k], B[k], B[k + 1], A[k + 1], cc);
     }
     // guard rails on both sides
-    for (const side of [-1, 1]) {
+    for (const side of theme.road.rails === false ? [] : [-1, 1]) {
       const l = side * road.barrier;
       const P = (pts, h) => {
         const a = pts[side < 0 ? 1 : N - 2], b = pts[side < 0 ? 0 : N - 1];

@@ -63,6 +63,20 @@ export const TEMPLATES = {
     cab: 0.74, waist: 0.96, quarter: true, soft: 0.5, lights: 'tall', tail: 'round4', exhaust: 'dual', wing: 'gt', wingH: 1.28, wingW: 0.88,
     rim: 'white', rimStyle: 'six', grille: 0.42, grilleW: 0.66, doors: 2, plate: true,
   },
+  // upright 4x4 wagon: tall, boxy, big tyres, lots of ground clearance
+  suv: {
+    ...base, L: 4.6, W: 1.9, H: 1.9, wb: 2.8, fo: 0.85, ride: 0.28, wr: 0.42, tw: 0.28, noseLift: 0.12, tailLift: 0.12,
+    noseH: 1.02, hood: 1.12, cowlF: 0.27, cowlH: 1.22, roofF: 0.34, roofR: 0.93, deckF: 0.985, deckH: 1.24, tailH: 1.2, noseW: 0.96, tailW: 0.97,
+    cab: 0.86, waist: 0.98, front: 1.0, quarter: true, soft: 0.08, crown: 0.01, lights: 'roundface', tail: 'tall', exhaust: 'dual', exhaustY: 0.46,
+    rim: 'dark', rimStyle: 'six', grille: 0.42, grilleW: 0.56, doors: 4, archK: 1.28, flare: 0x16171a, mudflaps: 0x16171a, diffuser: false, plate: true, steps: true,
+  },
+  // pickup truck: cab at the front, open load bed behind
+  pickup: {
+    ...base, L: 5.3, W: 1.86, H: 1.82, wb: 3.1, fo: 0.95, ride: 0.27, wr: 0.4, tw: 0.27, noseLift: 0.12, tailLift: 0.12,
+    noseH: 0.98, hood: 1.08, cowlF: 0.25, cowlH: 1.18, roofF: 0.32, roofR: 0.53, deckF: 0.6, deckH: 1.18, tailH: 1.16, noseW: 0.95, tailW: 0.97,
+    cab: 0.84, waist: 0.98, front: 1.0, quarter: true, soft: 0.2, crown: 0.02, lights: 'tall', tail: 'tall', exhaust: 'dual', exhaustY: 0.44,
+    rim: 'dark', rimStyle: 'six', grille: 0.5, grilleW: 0.7, doors: 4, archK: 1.26, flare: 0x16171a, mudflaps: 0x16171a, diffuser: false, plate: true, bed: true, steps: true,
+  },
   // Le Mans style prototype: very low, narrow cabin bubble, tall wheel pontoons
   lmp: {
     ...base, L: 4.65, W: 1.9, H: 1.05, wb: 2.95, fo: 0.95, ride: 0.06, wr: 0.34, wrR: 0.35, tw: 0.31, twR: 0.34,

@@ -39,7 +39,9 @@ export function stepCar(c, inp, dt, road) {
   const roadYaw = Math.PI / 2 - loc.th;
   const rel = wrap(c.yaw - roadYaw); // angle between car and road
   const onRoad = Math.abs(loc.lat) < road.hw - 0.2;
-  const surf = onRoad ? 1 : 0.72;
+  // loose surfaces (dirt): less grip and more drag, less so for off-road cars
+  const sd = road.theme && road.theme.surface, off = sp.offroad || 0;
+  const surf = (onRoad ? 1 : sd ? 0.9 : 0.72) * (sd ? sd.grip + (1 - sd.grip) * 0.8 * off : 1 - 0.08 * off);
 
   // --- along the car
   let a = 0;
@@ -51,7 +53,9 @@ export function stepCar(c, inp, dt, road) {
   }
   if (inp.handbrake && av > 0.3) a -= dir * 5.5;
   a -= sp.cd * v * av;
-  if (av > 0.2) a -= dir * (onRoad ? 0.25 : 2.2);
+  if (av > 0.2) a -= dir * (onRoad ? 0.25 : sd ? 0.9 * (1 - 0.6 * off) : 2.2);
+  // on a rough track, short stiff suspension keeps bottoming out and scrubs speed
+  if (sd && av > 0.2) a -= dir * (sd.drag * (1 - 0.8 * off) + sd.rough * av * 0.09 * Math.max(0, 1 - (sp.travel || 0.06) / 0.24));
   a -= 9.81 * loc.slope * Math.cos(rel) * 0.55;
   c.v += a * dt;
   if (c.v < -9) c.v = -9;
@@ -106,10 +110,14 @@ export function stepCar(c, inp, dt, road) {
   }
 
   // --- body attitude
-  c.y += (loc.y - c.y) * Math.min(1, dt * 14);
-  const pitchT = -Math.atan(loc.slope) * Math.cos(rel) + clamp(-a * 0.0035, -0.045, 0.06);
+  const bumpFn = road.theme && road.theme.bump, edge = Math.abs(loc.lat) - road.hw;
+  const yT = loc.y + (bumpFn ? bumpFn(c.x, c.z, false) * (edge > 0 ? Math.max(0.3, 1 - edge / 2.8) : 1) : 0) - (edge > 0 ? 0.42 * Math.min(1, edge / 2.8) : 0);
+  c.y += (yT - c.y) * Math.min(1, dt * 14);
+  const pitchT = -Math.atan(loc.slope) * Math.cos(rel); // squat, dive and lean come from the suspension
   c.pitch += (pitchT - c.pitch) * Math.min(1, dt * 7);
-  const rollT = clamp(yawRate * av * 0.0045, -0.07, 0.07);
+  const rollT = 0;
+  c.aLong = a;
+  c.yawRate = yawRate;
   c.roll += (rollT - c.roll) * Math.min(1, dt * 6);
   c.wheelSpin += c.v * dt;
   c.braking = inp.brake > 0 && v > 0.6 ? 1 : 0;

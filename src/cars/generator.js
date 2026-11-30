@@ -164,7 +164,8 @@ export function buildCar(def, paintHex) {
   }
   fs = dense;
 
-  const archF = wr * 1.14, archR = wrR * 1.14;
+  const archK = d.archK ?? 1.14;
+  const archF = wr * archK, archR = wrR * archK;
   const fender = (f) => {
     if (F1) return 0;
     const z = zOf(f);
@@ -330,6 +331,11 @@ export function buildCar(def, paintHex) {
       // two round lamps side by side
       x.tube(s * w * 0.72, y - 0.015, zOf(0.05), 0.085, 0.18, 10, TRIM, LIGHT);
       x.tube(s * w * 0.46, y - 0.005, zOf(0.04), 0.075, 0.18, 10, TRIM, LIGHT);
+    } else if (hl === 'roundface') {
+      // round lamps set in an upright nose
+      const lw2 = wAt(0.01) * (d.lampX ?? 0.66), ly = d.noseH - (d.lampDrop ?? 0.17);
+      x.tube(s * lw2, ly, zN + 0.012, 0.12, 0.08, 14, TRIM, LIGHT);
+      x.tube(s * lw2, ly, zN + 0.03, 0.085, 0.07, 12, LENS, LIGHT);
     } else if (hl === 'tall') {
       // long lamp laid into the top of the wing, flush with the surface
       const R2 = ring(0.07), lx = s * R2[3][0] * 0.9, ly = R2[3][1];
@@ -442,6 +448,27 @@ export function buildCar(def, paintHex) {
       }
     }
   }
+  // off-road equipment
+  if (d.bed) {
+    const f0 = d.deckF + 0.03, f1 = 0.975, R0 = ring(f0), len = (f1 - f0) * L;
+    x.box(0, R0[0][1] + 0.012, zOf((f0 + f1) / 2), R0[4][0] * 1.72, 0.02, len, DARK);
+    if (d.rollbar) { both((s) => x.box(s * R0[4][0] * 0.8, R0[0][1] + 0.28, zOf(f0 + 0.03), 0.07, 0.56, 0.07, TRIM)); x.box(0, R0[0][1] + 0.55, zOf(f0 + 0.03), R0[4][0] * 1.66, 0.07, 0.07, TRIM); }
+  }
+  if (d.spare) { x.tube(d.spareX ?? 0, d.tailH - 0.34, zT - 0.13, wrR * 0.92, 0.22, 16, TYRE, TRIM); x.tube(d.spareX ?? 0, d.tailH - 0.34, zT - 0.25, wrR * 0.45, 0.02, 10, CHROME, CHROME); }
+  if (d.rack) {
+    const r0 = d.roofF + 0.06, r1 = d.roofR - 0.06, ry = H + 0.07, rw = wAt(r0) * cab * 0.9;
+    both((s) => x.box(s * rw, ry, zOf((r0 + r1) / 2), 0.04, 0.04, (r1 - r0) * L, TRIM));
+    for (let k = 0; k <= 4; k++) x.box(0, ry, zOf(r0 + ((r1 - r0) * k) / 4), rw * 2, 0.035, 0.04, TRIM);
+  }
+  if (d.snorkel) { const f = d.cowlF + 0.01, w = wAt(f); x.box(-(w + 0.06), belt(f) + 0.38, zOf(f) - 0.05, 0.09, 0.9, 0.1, TRIM); x.box(-(w + 0.06), belt(f) + 0.86, zOf(f) + 0.03, 0.12, 0.14, 0.2, TRIM); }
+  if (d.bullbar) {
+    const by = bottom(0), bw = W * d.noseW;
+    x.box(0, by + 0.2, zN + 0.12, bw * 0.98, 0.14, 0.1, TRIM);
+    both((s) => x.box(s * bw * 0.27, by + 0.5, zN + 0.12, 0.07, 0.62, 0.08, TRIM));
+    x.box(0, by + 0.8, zN + 0.12, bw * 0.62, 0.07, 0.08, TRIM);
+  }
+  if (d.grilleSlots) for (let k = 0; k < d.grilleSlots; k++) x.box((k - (d.grilleSlots - 1) / 2) * 0.105, d.noseH - 0.2, zN + 0.035, 0.055, 0.32, 0.03, TRIM);
+  if (d.steps) both((s) => { const f = (d.cowlF + d.roofR) / 2; x.box(s * (wAt(f) + 0.06), bottom(f) + 0.03, zOf(f), 0.16, 0.05, (d.roofR - d.cowlF) * L * 0.9, TRIM); });
   // rally equipment
   if (d.lightPod) { x.box(0, belt(0.1) + 0.12, zOf(0.09), 0.92, 0.2, 0.14, TRIM); for (const k of [-0.33, -0.11, 0.11, 0.33]) x.tube(k, belt(0.1) + 0.12, zOf(0.09) + 0.07, 0.085, 0.05, 10, CHROME, LIGHT); }
   if (d.mudflaps) both((s) => { for (const [zc, r] of [[wb / 2, wr], [-wb / 2, wrR]]) x.box(s * (wAt(ra) - 0.14), r * 0.6, zc - r * 1.14, 0.27, r * 1.0, 0.025, rgb(d.mudflaps === true ? 0xb3261e : d.mudflaps)); });

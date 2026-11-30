@@ -6,6 +6,7 @@ import gt from './data/gt.js';
 import racing from './data/racing.js';
 import formula from './data/formula.js';
 import drift from './data/drift.js';
+import offroad from './data/offroad.js';
 import { NAMES } from './names.js';
 import { resolve } from './templates.js';
 
@@ -17,6 +18,7 @@ export const CATEGORIES = [
   { id: 'racing', name: 'Racing', rows: racing },
   { id: 'formula', name: 'Formula', rows: formula },
   { id: 'drift', name: 'Drift', rows: drift },
+  { id: 'offroad', name: 'Off-road', rows: offroad },
 ];
 
 // Which engine each car really has (keys are defined in src/audio.js).
@@ -28,10 +30,16 @@ const ENGINE = {
   c01: 'v4t', c02: 'v6t', c03: 'v6d', c04: 'r4', c05: 'flat6t',
   f01: 'f8', f02: 'f12', f03: 'f12', f04: 'f10', f05: 'f6',
   d01: 'i6t', d02: 'r2t', d03: 'i6t', d04: 'i4t', d05: 'i4', d06: 'v6',
+  o01: 'i4d', o02: 'v8', o03: 'v6', o04: 'v6t', o05: 'v8t', o06: 'i4',
 };
 
 // Turn real-world figures into the numbers the driving model uses.
-export function specFrom(row, def) {
+// Suspension by kind of car: [bounce rate Hz, damping, wheel travel m, centre-of-mass height m, off-road ability 0-1]
+const SUS = {
+  hyper: [2.5, 0.5, 0.05, 0.42, 0], super: [2.4, 0.5, 0.06, 0.44, 0], rally: [1.7, 0.42, 0.2, 0.52, 0.75], gt: [2.8, 0.55, 0.04, 0.4, 0],
+  racing: [3.0, 0.6, 0.035, 0.34, 0], formula: [3.2, 0.6, 0.03, 0.3, 0], drift: [2.0, 0.45, 0.09, 0.48, 0.1], offroad: [1.5, 0.38, 0.28, 0.7, 1],
+};
+export function specFrom(row, def, cat) {
   const vt = row.v / 3.6;
   const pw = (row.hp * 745.7 * 0.85) / row.kg; // W per kg at the wheels
   const cd = Math.max(1e-6, (pw / vt - 0.25) / (vt * vt));
@@ -53,6 +61,7 @@ export function specFrom(row, def) {
   const g = row.g ?? 1.2;
   return {
     topSpeed: vt, pw, cd, aMax: hi, half: def.W / 2, wb: def.wb, len: def.L,
+    susF: row.susF ?? (SUS[cat] || SUS.super)[0], susZ: (SUS[cat] || SUS.super)[1], travel: row.travel ?? (SUS[cat] || SUS.super)[2], hcg: (SUS[cat] || SUS.super)[3], offroad: row.off ?? (SUS[cat] || SUS.super)[4],
     grip: g * 9.81, dfK: (row.df ?? 1) * 0.00032,
     brake: 9.5 + g * 4.5,
     maxSteer: row.steer ?? 0.52, steerFall: 0.055,
@@ -66,7 +75,7 @@ for (const cat of CATEGORIES) {
   for (const row of cat.rows) {
     const [brand, model] = NAMES[row.id] || ['', row.id];
     const def = resolve(row);
-    CARS.push({ id: row.id, cat: cat.id, brand, model, name: (brand + ' ' + model).trim(), def, spec: specFrom(row, def), row });
+    CARS.push({ id: row.id, cat: cat.id, brand, model, name: (brand + ' ' + model).trim(), def, spec: specFrom(row, def, cat.id), row });
   }
 }
 export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0];

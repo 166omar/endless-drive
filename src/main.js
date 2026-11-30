@@ -3,6 +3,8 @@ import { save, persist, QUALITY, TRAFFIC_CAP } from './save.js';
 import { EndlessWorld } from './world/endless.js';
 import alpine from './world/themes/alpine.js';
 import highway from './world/themes/highway.js';
+import trail from './world/themes/trail.js';
+import { makeSuspension, stepSuspension, applySuspension, restWheels } from './suspension.js';
 import { Traffic, trafficMaterial } from './world/traffic.js';
 import { CARS, CATEGORIES, carById } from './cars/index.js';
 import { buildCar, disposeCar, setCarQuality, buildTrafficGeometry } from './cars/generator.js';
@@ -16,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 if (params.get('q') && QUALITY[params.get('q')]) save.quality = params.get('q');
 if (params.get('car')) save.carId = params.get('car');
-const THEMES = { alpine, highway };
+const THEMES = { alpine, highway, trail };
 if (params.get('map') && THEMES[params.get('map')]) save.map = params.get('map');
 let THEME = THEMES[save.map] || alpine;
 
@@ -172,6 +174,7 @@ let gAngle = 0.7, gDrag = null, gSpin = true;
 let state = 'loading';
 let world = null, worldKey = '';
 let traffic = null, trafficFresh = false;
+let sus = null; // suspension state for the car on screen
 // tokens: 1 per metre drifted, 50 for a close pass; a crash halves what this drive has earned.
 // They are added to the saved total when you go back to the main menu.
 let runTokens = 0, chain = 0, chainGap = 0, crashWait = 0, nearSeen = 0;
@@ -284,6 +287,7 @@ function toMenu() {
   stopEngine();
   state = 'menu';
   garage.add(visual);
+  restWheels(visual);
   visual.position.set(0, 0, 0);
   visual.rotation.set(0, 0, 0);
   for (const w of visual.userData.wheels) if (w.front) w.pivot.rotation.y = 0;
@@ -305,6 +309,7 @@ function toCars(from) {
   cameFrom = from;
   state = 'cars';
   garage.add(visual);
+  restWheels(visual);
   visual.position.set(0, 0, 0);
   visual.rotation.set(0, 0, 0);
   $('pause').classList.remove('on');
@@ -503,7 +508,9 @@ function stepDrive(dt) {
   // car visual
   const lx = car.x - o.x, lz = car.z - o.z;
   visual.position.set(lx, car.y + 0.03, lz);
-  visual.rotation.set(car.pitch, car.yaw, car.roll);
+  if (!sus || sus.visual !== visual) { sus = makeSuspension(def.spec, visual.userData.wheels); sus.visual = visual; }
+  stepSuspension(sus, car, THEME.bump || null, dt);
+  applySuspension(sus, visual, car.y + 0.03, car.pitch, car.yaw);
   for (const w of visual.userData.wheels) {
     w.spinner.rotation.x = car.wheelSpin / w.r;
     if (w.front) w.pivot.rotation.y = car.steer;
@@ -747,7 +754,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,

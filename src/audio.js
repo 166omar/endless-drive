@@ -13,6 +13,7 @@ export const ENGINES = {
   i3t: { name: 'Inline 3 turbo', fire: [even(3)], idle: 1100, red: 8500, kc: 9, f: [[240, 7], [900, 4]], turbo: 0.8, rasp: 0.7 },
   i4t: { name: 'Inline 4 turbo', fire: [even(4)], idle: 1000, red: 7500, kc: 10, f: [[260, 6], [1100, 4]], turbo: 0.8, rasp: 0.6 },
   i4: { name: 'Inline 4', fire: [even(4)], idle: 950, red: 7800, kc: 13, f: [[300, 6], [1300, 5]], turbo: 0, rasp: 0.7 },
+  i4d: { name: 'Inline 4 turbo diesel', fire: [even(4)], idle: 800, red: 4600, kc: 5, f: [[150, 7], [520, 3]], turbo: 0.8, rasp: 0.35 },
   i6t: { name: 'Inline 6 turbo', fire: [even(6)], idle: 950, red: 8000, kc: 11, f: [[280, 6], [1200, 5]], turbo: 0.9, rasp: 0.65 },
   r2t: { name: 'Twin-rotor rotary turbo', fire: [even(4)], idle: 1100, red: 9000, kc: 18, f: [[380, 6], [1800, 7]], turbo: 0.8, rasp: 0.9 },
   i5t: { name: 'Inline 5 turbo', fire: [even(5)], idle: 1000, red: 8000, kc: 11, f: [[300, 7], [1250, 5]], turbo: 0.9, rasp: 0.7 },
