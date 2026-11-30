@@ -56,6 +56,20 @@ export const TEMPLATES = {
     noseH: 0.68, hood: 0.86, cowlF: 0.32, cowlH: 0.98, roofF: 0.43, roofR: 0.68, deckF: 0.82, deckH: 1.02, tailH: 1.0, noseW: 0.86, tailW: 0.92, cab: 0.74, waist: 0.96,
     quarter: true, soft: 0.5, lights: 'tall', tail: 'block', exhaust: 'centre', wing: 'gt', wingH: 1.36, wingW: 0.92, mudflaps: true, roofVent: true, rim: 'gold', grille: 0.5,
   },
+  // Le Mans style prototype: very low, narrow cabin bubble, tall wheel pontoons
+  lmp: {
+    ...base, L: 4.65, W: 1.9, H: 1.05, wb: 2.95, fo: 0.95, ride: 0.06, wr: 0.34, wrR: 0.35, tw: 0.31, twR: 0.34,
+    noseH: 0.34, hood: 0.42, cowlF: 0.33, cowlH: 0.6, roofF: 0.44, roofR: 0.56, deckF: 0.8, deckH: 0.62, tailH: 0.6, noseW: 0.9, tailW: 0.96,
+    cab: 0.46, waist: 0.9, noseLift: 0.03, tailLift: 0.25, rearGlass: false, splitter: true, wing: 'big', wingH: 1.0, wingW: 0.98, fin: true,
+    rim: 'dark', rimStyle: 'ten', lights: 'tall', tail: 'tall', exhaust: 'dual', intake: true, noPlate: true,
+  },
+  // open-wheel single seater; row settings move it between eras
+  formula: {
+    ...base, formula: true, L: 5.0, W: 1.9, H: 0.97, wb: 3.1, fo: 0.95, ride: 0.05, wr: 0.33, wrR: 0.33, tw: 0.3, twR: 0.38,
+    noseLift: 0.1, tailLift: 0.1, noseW: 0.1, tailW: 0.16, noseH: 0.22, hood: 0.4, cowlF: 0.38, cowlH: 0.5, roofF: 0.5, roofR: 0.55, roofK2: 0.98,
+    deckF: 0.9, deckH: 0.34, tailH: 0.3, cab: 0.2, crown: 0.02, exhaust: 'centre', exhaustY: 0.3, rim: 'dark', rimStyle: 'ten',
+    widthPts: [[0, 0.1], [0.19, 0.2], [0.36, 0.24], [0.42, 0.7], [0.6, 0.72], [0.8, 0.36], [1, 0.16]], extra: [0.36, 0.42, 0.6],
+  },
 };
 
 export function resolve(row) {

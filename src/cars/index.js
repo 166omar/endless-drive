@@ -2,6 +2,9 @@
 import hyper from './data/hyper.js';
 import supers from './data/super.js';
 import rally from './data/rally.js';
+import gt from './data/gt.js';
+import racing from './data/racing.js';
+import formula from './data/formula.js';
 import { NAMES } from './names.js';
 import { resolve } from './templates.js';
 
@@ -9,6 +12,9 @@ export const CATEGORIES = [
   { id: 'hyper', name: 'Hypercars', rows: hyper },
   { id: 'super', name: 'Supercars', rows: supers },
   { id: 'rally', name: 'Rally', rows: rally },
+  { id: 'gt', name: 'GT', rows: gt },
+  { id: 'racing', name: 'Racing', rows: racing },
+  { id: 'formula', name: 'Formula', rows: formula },
 ];
 
 const SOUNDS = {
@@ -22,6 +28,9 @@ const SOUNDS = {
   i5: { base: 95, rpm: 430, wave: 'square', sub: true },
   i4: { base: 95, rpm: 420, wave: 'sawtooth', sub: false },
   i3: { base: 85, rpm: 400, wave: 'square', sub: false },
+  f12: { base: 170, rpm: 950, wave: 'sawtooth', sub: false },
+  f10: { base: 190, rpm: 1100, wave: 'sawtooth', sub: false },
+  f6: { base: 120, rpm: 640, wave: 'sawtooth', sub: true },
   ev: { base: 180, rpm: 900, wave: 'sine', sub: false },
 };
 

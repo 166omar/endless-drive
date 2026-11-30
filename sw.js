@@ -1,6 +1,6 @@
 /* Endless Drive service worker: offline play, with updates the player approves.
    Bump CACHE on every release or phones keep the old build. */
-const CACHE = 'drive-v2';
+const CACHE = 'drive-v3';
 
 const PRECACHE = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
@@ -9,6 +9,7 @@ const PRECACHE = [
   './src/world/endless.js', './src/world/road.js', './src/world/terrain.js', './src/world/themes/alpine.js',
   './src/cars/index.js', './src/cars/generator.js', './src/cars/templates.js', './src/cars/names.js',
   './src/cars/data/hyper.js', './src/cars/data/super.js', './src/cars/data/rally.js',
+  './src/cars/data/gt.js', './src/cars/data/racing.js', './src/cars/data/formula.js',
 ];
 
 self.addEventListener('install', (e) => {

@@ -108,12 +108,13 @@ export function buildCar(def, paintHex) {
   const wr = d.wr, wrR = d.wrR ?? d.wr, tw = d.tw, twR = d.twR ?? d.tw;
   const front = d.front ?? 0.98, hips = d.hips ?? 1.0, waist = d.waist ?? 0.94;
   const soft = d.soft ?? 0.85;
+  const F1 = !!d.formula;
 
   const beltPts = [[0, d.noseH], [fa, d.hood], [d.cowlF, d.cowlH], [d.deckF, d.deckH], [1, d.tailH]];
   if (d.deckR != null && d.deckF < ra - 0.03) beltPts.push([ra, d.deckR]);
   const belt = profile(beltPts, soft);
   const roof = profile([[d.cowlF, d.cowlH], [d.roofF, H * (d.roofK ?? 1)], [d.roofR, H * (d.roofK2 ?? 0.97)], [d.deckF, d.deckH]], soft);
-  const width = profile([[0, d.noseW], [0.07, lerp(d.noseW, front, 0.8)], [fa, front], [(d.cowlF + d.roofF) / 2, waist], [Math.min(d.roofR, ra - 0.08), waist], [ra, hips], [0.96, lerp(hips, d.tailW, 0.45)], [1, d.tailW]], soft);
+  const width = profile(d.widthPts || [[0, d.noseW], [0.07, lerp(d.noseW, front, 0.8)], [fa, front], [(d.cowlF + d.roofF) / 2, waist], [Math.min(d.roofR, ra - 0.08), waist], [ra, hips], [0.96, lerp(hips, d.tailW, 0.45)], [1, d.tailW]], soft);
   const bottom = profile([[0, d.ride + d.noseLift], [0.08, d.ride], [Math.min(0.97, ra + 0.05), d.ride], [1, d.ride + d.tailLift]]);
   const cab = d.cab ?? 0.68;
   const inCabin = (f) => f > d.cowlF + 1e-4 && f < d.deckF - 1e-4;
@@ -144,6 +145,7 @@ export function buildCar(def, paintHex) {
 
   const archF = wr * 1.14, archR = wrR * 1.14;
   const fender = (f) => {
+    if (F1) return 0;
     const z = zOf(f);
     let top = 0;
     const dzF = z - wb / 2, dzR = z + wb / 2;
@@ -183,7 +185,9 @@ export function buildCar(def, paintHex) {
     const screen = mid < d.roofF, rear = mid > d.roofR;
     for (let k = 0; k < 9; k++) {
       let col = paint;
-      if (cabin) {
+      if (cabin && F1) {
+        if (k === 0 && stripe) col = stripe;
+      } else if (cabin) {
         if (k <= 2) {
           if (screen) col = GLASS;
           else if (rear) col = d.rearGlass === false ? (k <= 1 ? cover : paint) : GLASS;
@@ -223,6 +227,7 @@ export function buildCar(def, paintHex) {
       quadBoth(x, o(A[k]), o(A[k + 1]), o(B[k + 1]), o(B[k]), col);
     }
   };
+  if (!F1) {
   const doorF = d.cowlF + 0.035, doorR = Math.min(d.roofR + 0.02, ra - 0.1);
   seam(doorF, 4, 8, DARK);
   seam(doorR, 4, 8, DARK);
@@ -297,14 +302,15 @@ export function buildCar(def, paintHex) {
   // wipers
   if (!d.noWipers) both((s) => { const R = ring(d.cowlF + 0.012); x.box(s * R[2][0] * 0.55, R[1][1] + 0.022, R[1][2] - 0.02, R[2][0] * 0.75, 0.012, 0.02, DARK, s * 0.12); });
 
+  }
   // ---- rear end ------------------------------------------------------------------
   const tlY = d.tailLightY ?? d.tailH - 0.1, tlW = W * d.tailW;
-  x.box(0, tlY, zT - 0.008, tlW * 0.96, 0.17, 0.03, TRIM); // light panel
-  if (d.diffuser !== false) {
+  if (!F1) x.box(0, tlY, zT - 0.008, tlW * 0.96, 0.17, 0.03, TRIM); // light panel
+  if (d.diffuser !== false && !F1) {
     x.box(0, bottom(1) + 0.07, zT - 0.02, tlW * 0.84, 0.15, 0.06, DARK);
     for (const k of [-0.3, -0.15, 0, 0.15, 0.3]) x.box(tlW * k, bottom(1) + 0.06, zT + 0.1, 0.018, 0.13, 0.34, TRIM);
   }
-  x.box(0, (tlY + bottom(1)) / 2 - 0.02, zT - 0.03, 0.46, 0.11, 0.012, PLATE);
+  if (!F1 && !d.noPlate) x.box(0, (tlY + bottom(1)) / 2 - 0.02, zT - 0.03, 0.46, 0.11, 0.012, PLATE);
   const ex = d.exhaust || 'dual';
   const exY = d.exhaustY ?? bottom(1) + 0.19;
   const pipe = (px, py, r = 0.055) => { x.tube(px, py, zT - 0.02, r, 0.14, 10, CHROME, DARK); };
@@ -351,6 +357,40 @@ export function buildCar(def, paintHex) {
   if (d.mudflaps) both((s) => { for (const [zc, r] of [[wb / 2, wr], [-wb / 2, wrR]]) x.box(s * (wAt(ra) - 0.14), r * 0.6, zc - r * 1.14, 0.27, r * 1.0, 0.025, rgb(d.mudflaps === true ? 0xb3261e : d.mudflaps)); });
   if (d.roofVent) { x.box(0, H * (d.roofK ?? 1) + 0.03, zOf(d.roofF + 0.05), 0.34, 0.06, 0.3, TRIM); x.box(0.3, H + 0.2, zOf(d.roofR - 0.05), 0.012, 0.42, 0.012, DARK); }
 
+  // race number board on the doors (blank)
+  if (d.board && !F1) both((s) => { const R = ring((d.cowlF + d.roofR) / 2 + 0.03); x.box(s * (R[6][0] + 0.008), R[6][1] + 0.06, R[6][2], 0.012, 0.3, 0.4, PLATE); });
+  // ---- open-wheel racing car parts ------------------------------------------------
+  if (F1) {
+    const wingC = d.wingCol != null ? rgb(d.wingCol) : paint, yr = d.year ?? 2000;
+    // cockpit opening, helmet, mirrors
+    const cz = zOf((d.cowlF + d.roofF) / 2), cy = d.cowlH;
+    x.box(0, cy + 0.045, cz, 0.42, 0.1, L * (d.roofF - d.cowlF) * 0.9, DARK);
+    x.cone(0, cy + 0.04, cz - 0.1, 0.13, 0.11, 0.25, 8, rgb(d.helmet ?? 0xf2c200));
+    x.box(0, cy + 0.17, cz - 0.02, 0.2, 0.05, 0.08, DARK);
+    both((s) => { x.box(s * 0.36, cy + 0.1, cz + 0.32, 0.14, 0.07, 0.05, paint); x.box(s * 0.28, cy + 0.06, cz + 0.32, 0.12, 0.02, 0.03, TRIM); });
+    if (yr >= 2018) { both((s) => x.box(s * 0.24, cy + 0.26, cz - 0.02, 0.04, 0.04, 0.7, TRIM, s * 0.12)); x.box(0, cy + 0.17, cz + 0.36, 0.04, 0.2, 0.04, TRIM); x.box(0, cy + 0.27, cz + 0.33, 0.4, 0.04, 0.06, TRIM); }
+    if (yr < 1970) x.box(0, cy + 0.2, cz - 0.42, 0.34, 0.3, 0.03, CHROME); // roll hoop
+    // sidepod inlets
+    if (d.wings !== false) both((s) => { const f = d.podF ?? 0.43, w = wAt(f); x.box(s * w * 0.66, belt(f) - 0.12, zOf(f) + 0.03, w * 0.5, 0.16, 0.05, DARK); });
+    // wings
+    if (d.wings !== false) {
+      const fwY = d.fwY ?? 0.13, fwSpan = W * (d.fwSpan ?? 0.92);
+      x.box(0, fwY, zN - 0.12, fwSpan, 0.03, 0.34, wingC);
+      x.box(0, fwY + 0.07, zN - 0.24, fwSpan * 0.94, 0.03, 0.2, shade(wingC, 0.9));
+      both((s) => x.box((s * fwSpan) / 2, fwY + 0.07, zN - 0.16, 0.025, 0.2, 0.46, wingC));
+      const rwH = d.rwH ?? H * 0.93, rwSpan = d.rwSpan ?? 0.98, rz = zT + (d.rwZ ?? 0.16);
+      x.box(0, rwH, rz, rwSpan, 0.035, 0.34, wingC);
+      x.box(0, rwH - 0.2, rz + 0.02, rwSpan, 0.03, 0.26, shade(wingC, 0.9));
+      both((s) => x.box((s * rwSpan) / 2, rwH - 0.22, rz, 0.025, 0.52, 0.5, wingC));
+      x.box(0, (rwH + d.tailH) / 2 - 0.1, rz + 0.04, 0.05, rwH - d.tailH, 0.2, TRIM);
+    }
+    // suspension arms
+    for (const [zc, r, wt] of [[wb / 2, wr, tw], [-wb / 2, wrR, twR]]) {
+      const f = (zF - zc) / L, inner = wAt(f) * 0.9, outer = W / 2 - wt;
+      both((s) => { for (const [yy, dz] of [[r * 0.62, 0.16], [r * 1.34, -0.14], [r * 1.0, 0]]) x.box((s * (inner + outer)) / 2, yy, zc + dz, outer - inner, 0.022, dz === 0 ? 0.03 : 0.07, TRIM); });
+    }
+  }
+
   const group = new THREE.Group();
   // merge the smooth skin and the crisp details into one mesh
   const gs = g.build(48), gx = x.build(0);
@@ -395,7 +435,7 @@ export function buildCar(def, paintHex) {
     group.add(pivot);
     wheels.push({ pivot, spinner, front: isFront, r, left: px < 0 });
   };
-  const xF = wAt(fa) - tw / 2 + 0.035, xR = wAt(ra) - twR / 2 + 0.035;
+  const xF = F1 ? W / 2 - tw / 2 : wAt(fa) - tw / 2 + 0.035, xR = F1 ? W / 2 - twR / 2 : wAt(ra) - twR / 2 + 0.035;
   addWheel(xF, wb / 2, wr, tw, true);
   addWheel(-xF, wb / 2, wr, tw, true);
   addWheel(xR, -wb / 2, wrR, twR, false);
