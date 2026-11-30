@@ -74,7 +74,7 @@ function wheelGeo(r, w, rimHex, style) {
     g.tri([xi, 0, 0], Q(xi, rs, a1), Q(xi, rs, a0), DARK);
   }
   // spokes
-  const spokes = { five: [5, 0.34, 0.11], ten: [10, 0.15, 0.06], mesh: [14, 0.1, 0.05], six: [6, 0.28, 0.1], seven: [7, 0.22, 0.08] }[style] || [5, 0.34, 0.11];
+  const spokes = { five: [5, 0.34, 0.11], ten: [10, 0.15, 0.06], mesh: [14, 0.1, 0.05], six: [6, 0.28, 0.1], seven: [7, 0.22, 0.08], disc: [9, 0.345, 0.3], turbine: [18, 0.1, 0.11] }[style] || [5, 0.34, 0.11];
   const [ns, dIn, dOut] = spokes, rin = r * 0.13, rout = rr - 0.02, xf = xo - 0.022;
   for (let i = 0; i < ns; i++) {
     const a = (i / ns) * Math.PI * 2 + 0.2;
@@ -233,7 +233,7 @@ export function buildCar(def, paintHex) {
   seam(doorR, 4, 8, DARK);
   if (d.doors === 4) seam((doorF + doorR) / 2, 4, 8, DARK);
   // pillar between the side windows
-  if (!d.open && d.roofR - d.roofF > 0.12) seam(d.quarter ? (d.roofF + d.roofR) / 2 + 0.04 : d.roofR - 0.005, 3, 4, d.quarter ? TRIM : paint, 0.05, 0.004);
+  if (!d.open && !d.canopy && d.roofR - d.roofF > 0.12) seam(d.quarter ? (d.roofF + d.roofR) / 2 + 0.04 : d.roofR - 0.005, 3, 4, d.quarter ? TRIM : paint, 0.05, 0.004);
   // door handles
   both((s) => { const f = doorR - 0.035, R = ring(f); x.box(s * (R[5][0] + 0.008), R[5][1] - 0.02, R[5][2], 0.02, 0.028, 0.13, TRIM); });
 
@@ -278,6 +278,13 @@ export function buildCar(def, paintHex) {
     } else if (hl === 'pop') {
       x.box(s * w * 0.6, y + 0.012, zOf(0.11), 0.44, 0.03, 0.28, shade(paint, 0.78));
       x.box(s * w * 0.62, d.noseH - 0.1, zN + 0.02, 0.3, 0.06, 0.03, LENS);
+    } else if (hl === 'tear') {
+      // teardrop lamp set into the front of the wing, two stacked lenses
+      const R = ring(0.1), lx = s * R[3][0] * 0.96, ly = R[3][1] + 0.004;
+      x.box(lx, ly, zOf(0.105), 0.2, 0.05, 0.5, TRIM, s * -0.16);
+      x.tube(lx + s * 0.01, ly + 0.012, zOf(0.075), 0.055, 0.1, 10, LENS, LIGHT);
+      x.tube(lx - s * 0.015, ly + 0.02, zOf(0.125), 0.045, 0.1, 10, LENS, LIGHT);
+      x.box(lx - s * 0.03, ly + 0.03, zOf(0.165), 0.1, 0.02, 0.12, LIGHT, s * -0.16);
     } else if (hl === 'tall') {
       x.box(s * w * 0.72, y - 0.04, zOf(0.045), 0.3, 0.16, 0.36, TRIM);
       x.box(s * w * 0.72, y - 0.035, zOf(0.045) + 0.03, 0.24, 0.11, 0.34, LIGHT);
@@ -318,6 +325,7 @@ export function buildCar(def, paintHex) {
   else if (ex === 'dual') { pipe(-W * 0.27, exY); pipe(W * 0.27, exY); }
   else if (ex === 'quad') { for (const k of [-0.31, -0.23, 0.23, 0.31]) pipe(W * k, exY, 0.045); }
   else if (ex === 'centre4') { for (const k of [-0.15, -0.05, 0.05, 0.15]) pipe(k, exY, 0.045); }
+  else if (ex === 'big') { x.tube(0, exY, zT - 0.03, 0.15, 0.12, 14, TRIM, DARK); pipe(0, exY, 0.1); }
   else if (ex === 'top') { pipe(-0.1, d.tailH - 0.02, 0.06); pipe(0.1, d.tailH - 0.02, 0.06); }
   // side intakes ahead of the rear wheels
   if (d.intake) both((s) => {
@@ -332,6 +340,19 @@ export function buildCar(def, paintHex) {
   }
   if (d.scoop) { const f = (d.roofF + d.roofR) / 2 + 0.03, sc = d.scoop === true ? TRIM : rgb(d.scoop); x.box(0, H * (d.roofK2 ?? 0.97) + 0.05, zOf(f), 0.3, 0.12, 0.6, sc); x.box(0, H * (d.roofK2 ?? 0.97) + 0.05, zOf(f) + 0.3, 0.24, 0.08, 0.02, DARK); }
   if (d.fin) x.box(0, d.deckH + 0.16, zOf((d.deckF + 1) / 2), 0.035, 0.34, L * (1 - d.deckF) * 0.8, paint);
+  if (d.fins) both((s) => {
+    // swept fins that rise toward the tail
+    const f0 = d.deckF + 0.02, f1 = 0.985, fx = (W / 2) * (d.finX ?? 0.3), th = 0.03;
+    const y0 = belt(f0) + 0.02, y1 = belt(f1) + 0.02, top = y1 + (d.finH ?? 0.3);
+    const a = [s * fx, y0, zOf(f0)], b = [s * fx, y1, zOf(f1)], c = [s * fx, top, zOf(f1) + 0.02], e = [s * fx, y0 + 0.05, zOf(f0 + 0.1)];
+    const o = (p) => [p[0] + s * th, p[1], p[2]];
+    x.quad2(a, b, c, e, paint);
+    x.quad2(o(a), o(b), o(c), o(e), paint);
+    x.quad2(c, o(c), o(e), e, shade(paint, 0.9));
+    x.quad2(b, o(b), o(c), c, TRIM);
+  });
+  if (d.hoodVent) { const R = ring(fa + 0.035); x.box(0, R[0][1] + 0.004, R[0][2], R[1][0] * 1.5, 0.014, 0.4, DARK); both((s) => x.box(s * R[1][0] * 0.78, R[0][1] + 0.012, R[0][2], 0.03, 0.02, 0.42, shade(paint, 0.85))); }
+  if (d.rearMesh) { const top = d.tailH - 0.2, bot = bottom(1) + 0.16; x.box(0, (top + bot) / 2, zT - 0.012, tlW * 0.92, top - bot, 0.03, DARK); for (let k = 1; k < 5; k++) x.box(0, bot + ((top - bot) * k) / 5, zT - 0.03, tlW * 0.9, 0.008, 0.01, TRIM); }
   if (d.vents) both((s) => { for (const k of [0, 0.07]) x.box(s * wAt(fa) * 0.55, belt(fa + 0.04) + 0.035, zOf(fa + 0.04) - k * 2, 0.3, 0.02, 0.09, DARK); });
   // wing
   const wing = d.wing;
@@ -429,7 +450,7 @@ export function buildCar(def, paintHex) {
   const addWheel = (px, pz, r, w, isFront) => {
     const pivot = new THREE.Group();
     pivot.position.set(px, r, pz);
-    const spinner = new THREE.Mesh(wheelGeo(r, w, rimHex, style), wheelMat);
+    const spinner = new THREE.Mesh(wheelGeo(r, w, rimHex, isFront ? style : d.rimStyleR || style), wheelMat);
     if (px < 0) spinner.rotation.y = Math.PI;
     pivot.add(spinner);
     group.add(pivot);

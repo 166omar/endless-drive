@@ -6,7 +6,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <style>
 body{margin:0;background:#1b2433;color:#e8edf5;font:13px system-ui,sans-serif}
-.page{display:none;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px}
+.page{display:none;grid-template-columns:repeat(var(--cols,4),1fr);gap:4px;padding:4px}
 .page.on{display:grid}
 figure{margin:0;background:#232f43;border-radius:6px;overflow:hidden}
 figure img{display:block;width:100%}
@@ -21,7 +21,7 @@ import { CARS } from './src/cars/index.js';
 import { buildCar } from './src/cars/generator.js';
 const ids = new URLSearchParams(location.search).get('ids');
 const list = ids ? CARS.filter((c) => ids.split(',').includes(c.id)) : CARS;
-const W = 360, H = 200;
+const BIG = new URLSearchParams(location.search).get('big'); const W = BIG ? 740 : 360, H = BIG ? 440 : 200;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H);
 const scene = new THREE.Scene();
@@ -41,7 +41,7 @@ list.forEach((c, n) => {
   if (n % PER === 0) { page = document.createElement('div'); page.className = 'page'; document.body.append(page); pages.push(page); }
   const car = buildCar(c.def);
   scene.add(car);
-  for (const [a, h] of [[0.75, 2.2], [Math.PI + 0.7, 2.6]]) {
+  for (const [a, h] of BIG ? [[0.75, 2.2], [Math.PI + 0.7, 2.6], [Math.PI / 2, 1.2], [0.02, 1.6]] : [[0.75, 2.2], [Math.PI + 0.7, 2.6]]) {
     cam.position.set(Math.sin(a) * 7.2, h * 0.8, Math.cos(a) * 7.2);
     cam.lookAt(0, 0.5, 0);
     renderer.render(scene, cam);
@@ -53,6 +53,7 @@ list.forEach((c, n) => {
   }
   scene.remove(car);
 });
+if (BIG) document.body.style.setProperty('--cols', 2);
 window.__pages = pages.length;
 window.__show = (i) => pages.forEach((p, k) => p.classList.toggle('on', k === i));
 window.__show(0);
