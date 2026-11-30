@@ -172,6 +172,29 @@ let gAngle = 0.7, gDrag = null, gSpin = true;
 let state = 'loading';
 let world = null, worldKey = '';
 let traffic = null, trafficFresh = false;
+// tokens: 1 per metre drifted, 50 for a close pass; a crash halves what this drive has earned.
+// They are added to the saved total when you go back to the main menu.
+let runTokens = 0, chain = 0, chainGap = 0, crashWait = 0, nearSeen = 0;
+function pop(text, kind) {
+  const el = $('hPop');
+  el.textContent = text;
+  el.className = 'pop on ' + kind;
+  clearTimeout(pop.t);
+  pop.t = setTimeout(() => { el.className = 'pop ' + kind; }, 1400);
+}
+function bankTokens() {
+  if (runTokens >= 1) { save.tokens = (save.tokens || 0) + Math.floor(runTokens); persist(); }
+  runTokens = 0;
+  chain = 0;
+}
+function crash() {
+  if (crashWait > 0) return;
+  crashWait = 1.5;
+  const lost = Math.ceil(runTokens / 2);
+  runTokens -= lost;
+  chain = 0;
+  if (lost > 0) pop('Crash  -' + lost.toLocaleString(), 'bad');
+}
 const startLat = () => world.road.lanes[world.road.lanesPerSide - 1].lat; // outer left lane
 const trafficCount = () => Math.min(save.traffic | 0, TRAFFIC_CAP[save.quality]);
 function applyTune() {
@@ -256,6 +279,7 @@ async function renderCredits() {
   $('creditList').replaceChildren(...lines.map((t) => { const d = document.createElement('div'); d.textContent = t; return d; }));
 }
 function toMenu() {
+  bankTokens();
   if (car) savePos();
   stopEngine();
   state = 'menu';
@@ -270,6 +294,7 @@ function toMenu() {
   $('mMapName').textContent = THEME.name;
   const b = save.best;
   $('mBest').textContent = b.dist > 0 ? 'Longest drive ' + distText(b.dist) + ' · Fastest ' + Math.round(b.top * speedUnit()) + ' ' + unitName() : 'Road code ' + save.seed;
+  $('mTok').textContent = 'Tokens ' + (save.tokens || 0).toLocaleString();
   show('menu');
 }
 
@@ -408,6 +433,8 @@ function startDrive() {
     world.rebase(Math.round(car.x), Math.round(car.z));
     world.prime(car.x, car.z, car.hint);
     traffic.setCount(trafficCount());
+    nearSeen = traffic.near;
+    chain = 0;
     trafficFresh = traffic.cars.length === 0;
     smoke.clear();
     applyTune();
@@ -443,7 +470,8 @@ const fwd = new THREE.Vector3();
 function stepDrive(dt) {
   const inp = auto ? autoInput(car, world.road, autoOut, autoSpeed) : readInput(dt);
   const sub = Math.abs(car.v) > 45 ? 3 : 2;
-  for (let n = 0; n < sub; n++) stepCar(car, inp, dt / sub, world.road);
+  let railHit = 0;
+  for (let n = 0; n < sub; n++) { stepCar(car, inp, dt / sub, world.road); railHit = Math.max(railHit, car.hit); }
   world.update(car.x, car.z, car.hint, 1);
   const o = world.origin;
   if (Math.abs(car.x - o.x) > 1200 || Math.abs(car.z - o.z) > 1200) {
@@ -453,7 +481,25 @@ function stepDrive(dt) {
     world.rebase(nx, nz);
     smoke.clear();
   }
-  if (traffic) { traffic.update(dt, car, QUALITY[save.quality].view, world.origin, trafficFresh); trafficFresh = false; }
+  let carHit = 0;
+  if (traffic) { carHit = traffic.update(dt, car, QUALITY[save.quality].view, world.origin, trafficFresh); trafficFresh = false; }
+  // tokens
+  if (crashWait > 0) crashWait -= dt;
+  if (carHit > 4 || railHit > 6) crash();
+  if (traffic && traffic.near > nearSeen) {
+    if (crashWait <= 0) { runTokens += 50 * (traffic.near - nearSeen); pop('Close pass  +50', 'good'); }
+    nearSeen = traffic.near;
+  }
+  const sp0 = Math.abs(car.v), angle = Math.atan2(Math.abs(car.vLat), Math.max(sp0, 0.1));
+  if (sp0 > 8 && angle > 0.12 && crashWait <= 0) {
+    const m = Math.hypot(car.v, car.vLat) * dt; // metres covered while sliding
+    chain += m;
+    runTokens += m;
+    chainGap = 0;
+  } else if (chain > 0) {
+    chainGap += dt;
+    if (chainGap > 1.2) chain = 0;
+  }
   // car visual
   const lx = car.x - o.x, lz = car.z - o.z;
   visual.position.set(lx, car.y + 0.03, lz);
@@ -507,8 +553,12 @@ function stepDrive(dt) {
   updateHud();
 }
 
-let hSpeed = -1, hGear = -1, hTrip = '', hRev = -1;
+let hSpeed = -1, hGear = -1, hTrip = '', hRev = -1, hTok = -1, hChain = -1;
 function updateHud() {
+  const tk = Math.floor(runTokens);
+  if (tk !== hTok) { hTok = tk; $('hTok').textContent = tk.toLocaleString(); }
+  const ch = Math.floor(chain);
+  if (ch !== hChain) { hChain = ch; $('hChain').textContent = ch >= 3 ? 'Drift ' + ch + ' m' : ''; }
   const s = Math.round(Math.abs(car.v) * speedUnit());
   if (s !== hSpeed) { hSpeed = s; $('hSpeed').textContent = s; }
   if (car.gear !== hGear) { hGear = car.gear; $('hGear').textContent = car.gear === 0 ? 'R' : car.gear; }
@@ -640,7 +690,7 @@ function boot() {
   addEventListener('pointerup', () => { gDrag = null; });
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'drive') pause(); savePos(); } });
-  addEventListener('pagehide', savePos);
+  addEventListener('pagehide', () => { bankTokens(); savePos(); });
   setVisual();
   resize();
   if (auto || params.get('drive') === '1') startDrive(); else toMenu();
@@ -697,7 +747,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,

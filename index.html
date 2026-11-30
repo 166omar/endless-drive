@@ -98,6 +98,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .rng{display:flex;align-items:center;gap:8px;flex:none}
 .rng input{width:140px;accent-color:var(--accent);touch-action:auto}
 .rng b{min-width:52px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+#hud .tok{position:absolute;left:max(14px,env(safe-area-inset-left));top:62px;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#hud .tok::before{content:'\25C6  ';color:var(--accent)}
+#hud .chain{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-weight:800;font-size:20px;color:var(--accent);text-shadow:0 1px 6px rgba(0,0,0,.6);font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud .pop{position:absolute;left:50%;top:64px;transform:translateX(-50%);font-weight:800;font-size:18px;opacity:0;transition:opacity .25s;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap}
+#hud .pop.on{opacity:1}
+#hud .pop.good{color:#8be28f}
+#hud .pop.bad{color:#ff7468}
 #hud .ic.wide{width:auto;padding:0 12px}
 #hud .ic.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .mapbtn{justify-content:space-between}
@@ -140,7 +147,7 @@ body.touch #hint{display:none}
     <button class="btn" id="mSettings">Settings</button>
     <button class="btn" id="mInstall" hidden>Install on this phone</button>
   </div>
-  <div class="now"><b id="mMap">Alpine Pass</b><span id="mBest"></span></div>
+  <div class="now"><b id="mMap">Alpine Pass</b><span id="mBest"></span><br><span id="mTok"></span></div>
 </div>
 
 <div id="cars" class="screen">
@@ -158,6 +165,9 @@ body.touch #hint{display:none}
 <div id="hud" class="screen">
   <div class="top"><button class="ic" id="hPause" aria-label="Pause">II</button><button class="ic" id="hCam" aria-label="Change camera">CAM</button><button class="ic wide" id="hDrift" aria-label="Drift mode">DRIFT</button></div>
   <div class="trip" id="hTrip"></div>
+  <div class="tok" id="hTok" aria-label="Tokens"></div>
+  <div class="chain" id="hChain"></div>
+  <div class="pop" id="hPop"></div>
   <div class="speed"><span class="gear" id="hGear">1</span><b id="hSpeed">0</b><i id="hUnit">km/h</i><div class="rev"><u id="hRev"></u></div></div>
   <div class="pad l">
     <button data-ctl="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8z"/></svg></button>

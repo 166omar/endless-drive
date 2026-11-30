@@ -17,6 +17,7 @@ export class Traffic {
     let a = seed >>> 0 || 1;
     this.rnd = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
     this.hits = 0;
+    this.near = 0; // close passes without contact
   }
 
   setCount(n) {
@@ -76,6 +77,11 @@ export class Traffic {
 
       const rel = t.s - playerS;
       if (rel < -(view + 90) || rel > view * 1.45 + 90) { this._remove(k); continue; }
+
+      // a close pass: the player and this car cross side by side with a small gap, no touch
+      const gapSide = Math.abs(dl) - (car.spec.half + 0.92);
+      if (t.prev != null && t.prev * rel < 0 && t.bump <= 0 && gapSide >= 0 && gapSide < 2.2 && Math.abs(car.v - t.speed * t.lane.dir) > 5) this.near++;
+      t.prev = rel;
 
       // contact with the player
       const reach = (t.len + car.spec.len) / 2;
