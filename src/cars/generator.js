@@ -31,25 +31,46 @@ function profile(points, soft = 0) {
 }
 
 // ---- materials: glossy paint with a soft sky reflection -------------------------
-let paintMat = null, wheelMat = null;
+let paintMat = null, wheelMat = null, glassMat = null, quality = 'medium';
+// Low: simple shiny paint, solid glass. Medium: see-through glass with an interior.
+// High: metallic paint under a clear coat.
+export function setCarQuality(q) {
+  if (q === quality && paintMat) return;
+  quality = q;
+  for (const m of [paintMat, wheelMat, glassMat]) m?.dispose();
+  paintMat = wheelMat = glassMat = null;
+}
 function materials() {
   if (paintMat) return;
   const cv = document.createElement('canvas');
-  cv.width = 64;
-  cv.height = 32;
-  const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 32);
-  gr.addColorStop(0, '#5f9be0');
-  gr.addColorStop(0.42, '#cfe2f5');
-  gr.addColorStop(0.5, '#f4f8fc');
-  gr.addColorStop(0.56, '#6d7468');
-  gr.addColorStop(1, '#2b2f2c');
+  cv.width = 256;
+  cv.height = 128;
+  const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#4f8fdc');
+  gr.addColorStop(0.36, '#b9d6f2');
+  gr.addColorStop(0.49, '#f6fafe');
+  gr.addColorStop(0.52, '#8f9488');
+  gr.addColorStop(0.62, '#565b52');
+  gr.addColorStop(1, '#24282a');
   x.fillStyle = gr;
-  x.fillRect(0, 0, 64, 32);
+  x.fillRect(0, 0, 256, 128);
+  // a few soft clouds and a sun patch give the paint something to reflect
+  x.fillStyle = 'rgba(255,255,255,.55)';
+  for (const [cx, cy, w, h] of [[30, 30, 46, 9], [96, 22, 60, 11], [170, 36, 52, 9], [226, 26, 40, 8]]) { x.beginPath(); x.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = 'rgba(255,250,235,.9)';
+  x.beginPath(); x.arc(140, 14, 7, 0, Math.PI * 2); x.fill();
   const env = new THREE.CanvasTexture(cv);
   env.mapping = THREE.EquirectangularReflectionMapping;
   env.colorSpace = THREE.SRGBColorSpace;
-  paintMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: 0x6a6a6a, envMap: env, reflectivity: 0.09, combine: THREE.MixOperation });
-  wheelMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x333333 });
+  if (quality === 'high') {
+    paintMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06, envMap: env, envMapIntensity: 1.15 });
+    wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.45, envMap: env, envMapIntensity: 0.8 });
+  } else {
+    paintMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: 0x6a6a6a, envMap: env, reflectivity: 0.09, combine: THREE.MixOperation });
+    wheelMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x333333 });
+  }
+  const clear = quality !== 'low';
+  glassMat = new THREE.MeshPhongMaterial({ color: clear ? 0x16222e : 0x1a2733, shininess: 120, specular: 0x9aa4b0, envMap: env, reflectivity: clear ? 0.45 : 0.25, combine: THREE.MixOperation, transparent: clear, opacity: clear ? 0.5 : 1, depthWrite: !clear });
 }
 
 // ---- wheels ---------------------------------------------------------------------
@@ -132,7 +153,7 @@ export function buildCar(def, paintHex) {
     keep.push(f);
   }
   fs = keep;
-  const step = soft > 0 ? 0.045 : 0.2;
+  const step = soft > 0 ? (quality === 'low' ? 0.045 : 0.03) : 0.2;
   const dense = [];
   for (let i = 0; i < fs.length; i++) {
     dense.push(fs[i]);
@@ -169,6 +190,7 @@ export function buildCar(def, paintHex) {
   };
 
   const g = new Geo(); // smooth body skin
+  const gl = new Geo(); // glass
   const x = new Geo(); // crisp details
   const mir = (p) => [-p[0], p[1], p[2]];
   const quadBoth = (geo, a0, a1, b1, b0, col) => {
@@ -201,7 +223,12 @@ export function buildCar(def, paintHex) {
       if (k === 6 && d.lower != null) col = lower;
       if (k === 7) col = d.lower != null ? lower : shade(paint, 0.9);
       if (k === 8) col = DARK;
-      quadBoth(g, A[k], A[k + 1], B[k + 1], B[k], col);
+      quadBoth(col === GLASS ? gl : g, A[k], A[k + 1], B[k + 1], B[k], col);
+      // headlining under the roof so the sky does not show through it
+      if (cabin && !F1 && !screen && !rear && k <= 2 && col !== GLASS && quality !== 'low') {
+        const dn = (q) => [q[0], q[1] - 0.025, q[2]];
+        quadBoth(x, dn(B[k]), dn(B[k + 1]), dn(A[k + 1]), dn(A[k]), DARK);
+      }
     }
   }
   // nose and tail faces
@@ -313,6 +340,27 @@ export function buildCar(def, paintHex) {
   // wipers
   if (!d.noWipers) both((s) => { const R = ring(d.cowlF + 0.012); x.box(s * R[2][0] * 0.55, R[1][1] + 0.022, R[1][2] - 0.02, R[2][0] * 0.75, 0.012, 0.02, DARK, s * 0.12); });
 
+  // ---- interior, seen through the glass ----------------------------------------------
+  if (quality !== 'low') {
+    const SEAT = d.seat != null ? rgb(d.seat) : rgb(0x2a2420), TUB = rgb(0x0c0d0f), DASH = rgb(0x17191c);
+    const f0 = d.cowlF + 0.015, f1 = Math.min(d.deckF - 0.02, d.roofR + (d.quarter ? 0.2 : 0.07));
+    const fm = (d.roofF + Math.min(d.roofR, f1)) / 2;
+    const iw = wAt(fm) * 0.9, top = Math.min(belt(f0), belt(f1)) - 0.07, bot = d.ride + 0.04;
+    const z0 = zOf(f0), z1 = zOf(f1);
+    x.box(0, (top + bot) / 2, (z0 + z1) / 2, iw * 2, top - bot, z0 - z1, TUB);
+    // dashboard, steering wheel on the right, two seats
+    x.box(0, top + 0.05, z0 - 0.16, iw * 1.9, 0.12, 0.3, DASH);
+    const sx = -iw * 0.46, sz = zOf(fm) + 0.12, headroom = roof(fm) - top - 0.12;
+    x.tube(sx, top + 0.14, z0 - 0.36, 0.16, 0.035, 12, DARK, DASH);
+    x.box(sx, top + 0.1, z0 - 0.3, 0.05, 0.05, 0.14, DASH);
+    for (const side of [-1, 1]) {
+      const cx = side * iw * 0.46;
+      x.box(cx, top + 0.05, sz - 0.1, iw * 0.62, 0.12, 0.5, SEAT);
+      x.box(cx, top + Math.max(0.2, headroom * 0.55), sz - 0.42, iw * 0.6, Math.max(0.3, headroom), 0.13, SEAT, 0);
+      x.box(cx, top + Math.max(0.36, headroom) + 0.02, sz - 0.43, iw * 0.3, 0.14, 0.1, shade(SEAT, 1.25));
+    }
+    x.box(0, top + 0.06, sz - 0.05, iw * 0.2, 0.14, 0.8, DASH);
+  }
   }
   // ---- rear end ------------------------------------------------------------------
   const tlY = d.tailLightY ?? d.tailH - 0.1, tlW = W * d.tailW;
@@ -432,6 +480,8 @@ export function buildCar(def, paintHex) {
   gx.dispose();
   const body = new THREE.Mesh(merged, paintMat);
   group.add(body);
+  const extraGeos = [];
+  if (gl.count) { const glass = new THREE.Mesh(gl.build(48), glassMat); glass.renderOrder = 3; glass.userData.glass = true; group.add(glass); extraGeos.push(glass.geometry); }
 
   // tail lights (separate so they can glow when braking)
   const bl = new Geo();
@@ -468,13 +518,14 @@ export function buildCar(def, paintHex) {
   addWheel(xR, -wb / 2, wrR, twR, false);
   addWheel(-xR, -wb / 2, wrR, twR, false);
 
-  group.userData = { wheels, brakeMat, body, half: W / 2, wb, length: L, zFront: zF, zRear: zT, height: H, tris: merged.attributes.position.count / 3 };
+  group.userData = { extraGeos, wheels, brakeMat, body, half: W / 2, wb, length: L, zFront: zF, zRear: zT, height: H, tris: merged.attributes.position.count / 3 };
   return group;
 }
 
 export function disposeCar(group) {
   if (!group) return;
   group.userData.body.geometry.dispose();
+  for (const eg of group.userData.extraGeos || []) eg.dispose();
   group.traverse((o) => {
     if (o.isMesh && o.material === group.userData.brakeMat) { o.geometry.dispose(); o.material.dispose(); }
   });

@@ -3,7 +3,7 @@ import { save, persist, QUALITY } from './save.js';
 import { EndlessWorld } from './world/endless.js';
 import alpine from './world/themes/alpine.js';
 import { CARS, CATEGORIES, carById } from './cars/index.js';
-import { buildCar, disposeCar } from './cars/generator.js';
+import { buildCar, disposeCar, setCarQuality } from './cars/generator.js';
 import { modelManifest, loadCarModel, disposeModel } from './cars/models.js';
 import { makeCar, placeOnRoad, stepCar, autoInput } from './physics.js';
 import { initInput, readInput } from './input.js';
@@ -37,7 +37,22 @@ scene.fog = new THREE.Fog(THEME.sky.fog, 100, 250);
 const hemi = new THREE.HemisphereLight(0xdfeeff, 0x6b6f5c, 1.15);
 const sun = new THREE.DirectionalLight(0xfff3dc, 2.0);
 sun.position.set(...THEME.sun);
-scene.add(hemi, sun);
+scene.add(hemi, sun, sun.target);
+// High graphics: the car casts a real shadow on the road
+const SHADOWS = save.quality === 'high';
+if (SHADOWS) {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  const sc = sun.shadow.camera;
+  sc.left = -7; sc.right = 7; sc.top = 7; sc.bottom = -7; sc.near = 1; sc.far = 90;
+  sc.updateProjectionMatrix();
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.03;
+}
+const sunDir = new THREE.Vector3(...THEME.sun).normalize();
+const castAll = (v) => { if (SHADOWS) v.traverse((o) => { if (o.isMesh && !o.userData.glass) o.castShadow = true; }); };
 // sky dome with a top-to-horizon gradient
 const sky = (() => {
   const g = new THREE.SphereGeometry(1800, 20, 10);
@@ -136,6 +151,7 @@ async function upgradeToModel() {
     dropVisual(visual);
     visual = m;
     visual.rotation.order = 'YXZ';
+    castAll(visual);
     parent?.add(visual);
     visual.position.copy(pos);
     visual.rotation.copy(rot);
@@ -146,8 +162,10 @@ async function upgradeToModel() {
 }
 function setVisual() {
   if (visual) dropVisual(visual);
+  setCarQuality(save.quality);
   visual = buildCar(def.def, save.paint[def.id]);
   visual.rotation.order = 'YXZ';
+  castAll(visual);
   (state === 'drive' || state === 'paused' ? scene : garage).add(visual);
   if (visual.parent === garage) { visual.position.set(0, 0, 0); visual.rotation.set(0, 0, 0); }
   blob.scale.set(def.def.W * 1.5, def.def.L * 1.25, 1);
@@ -373,6 +391,8 @@ function stepDrive(dt) {
     if (w.front) w.pivot.rotation.y = car.steer;
   }
   visual.userData.brakeMat.color.setHex(car.braking ? 0xff2a2a : 0x8a1010);
+  blob.visible = !SHADOWS;
+  if (SHADOWS) { sun.position.set(lx + sunDir.x * 45, car.y + sunDir.y * 45, lz + sunDir.z * 45); sun.target.position.set(lx, car.y, lz); }
   blob.position.set(lx, car.y + 0.07, lz);
   blob.rotation.set(-Math.PI / 2 + car.pitch, car.yaw, 0);
 
@@ -470,6 +490,12 @@ function closeSettings() {
   $('hUnit').textContent = unitName();
   hSpeed = -1; hTrip = '';
   resize();
+  if (save.quality !== qualityBefore) {
+    // graphics level changes sharpness, shadows and materials, so restart cleanly
+    try { localStorage.setItem('endlessDrive1', JSON.stringify(save)); } catch (e) { /* storage blocked */ }
+    location.reload();
+    return;
+  }
   const changed = save.seed !== seedBefore || save.quality !== qualityBefore;
   if (settingsFrom === 'pause') {
     if (changed) { if (save.seed !== seedBefore) { save.pos = null; car = null; } startDrive(); }

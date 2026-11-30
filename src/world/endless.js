@@ -29,6 +29,7 @@ export class EndlessWorld {
     m.userData.tris = built.tris;
     m.position.set(built.ax - this.origin.x, 0, built.az - this.origin.z);
     m.matrixAutoUpdate = false;
+    m.receiveShadow = true;
     m.updateMatrix();
     this.group.add(m);
     this.tris += built.tris;

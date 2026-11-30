@@ -18,7 +18,8 @@ figcaption{padding:3px 8px 5px}
 // Developer page: draws every car from the front-side and rear-side for a visual check.
 import * as THREE from 'three';
 import { CARS } from './src/cars/index.js';
-import { buildCar } from './src/cars/generator.js';
+import { buildCar, setCarQuality } from './src/cars/generator.js';
+setCarQuality(new URLSearchParams(location.search).get('q') || 'high');
 const ids = new URLSearchParams(location.search).get('ids');
 const list = ids ? CARS.filter((c) => ids.split(',').includes(c.id)) : CARS;
 const BIG = new URLSearchParams(location.search).get('big'); const W = BIG ? 740 : 360, H = BIG ? 440 : 200;
