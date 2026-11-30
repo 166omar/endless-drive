@@ -51,7 +51,8 @@ export function engineHarmonics(key, n = 64) {
       // no two cylinders are quite alike: small differences fill in the in-between tones
       const w = bw * (1 + rnd() * 0.22), t = t0 + rnd() * 0.006;
       for (let k = 1; k <= n; k++) {
-        const m = w / Math.sqrt(1 + (k / e.kc) * (k / e.kc));
+        const kc = e.kc * (e.red > 9400 ? 0.9 : 0.6); // road engines are mellower than racing ones
+      const m = w / Math.sqrt(1 + (k / kc) * (k / kc));
         real[k] += m * Math.cos(2 * Math.PI * k * t);
         imag[k] += m * Math.sin(2 * Math.PI * k * t);
       }
@@ -73,97 +74,111 @@ function noiseBuffer() {
 }
 
 // Builds the sound chain on any audio context (the live one or an offline test one).
+// Two layers share the firing pattern: a tone, and exhaust "breath" (noise let through
+// in a burst at every firing pulse). The breath is what stops it sounding like a buzzer.
 export function buildEngine(ac, key, noise) {
   const e = ENGINES[key] || ENGINES.v8;
   const master = ac.createGain();
   master.gain.value = 0;
   master.connect(ac.destination);
+  const loop = (rate = 1) => { const b = ac.createBufferSource(); b.buffer = noise; b.loop = true; b.playbackRate.value = rate; b.start(); return b; };
   if (e.ev) {
-    const mk = (type, g) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; gn.gain.value = g; o.connect(gn); gn.connect(master); o.start(); return o; };
-    return { e, master, ev: [mk('sine', 0.5), mk('triangle', 0.18), mk('sine', 0.12)], stop() { for (const o of this.ev) o.stop(); master.disconnect(); } };
+    // electric: a soft low hum with road rush, no piercing whine
+    const o = ac.createOscillator(), og = ac.createGain(), lpf = ac.createBiquadFilter();
+    o.type = 'triangle';
+    og.gain.value = 0.35;
+    lpf.type = 'lowpass';
+    lpf.frequency.value = 900;
+    o.connect(og); og.connect(lpf); lpf.connect(master);
+    o.start();
+    const n = loop(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+    nf.type = 'bandpass'; nf.Q.value = 0.7; ng.gain.value = 0;
+    n.connect(nf); nf.connect(ng); ng.connect(master);
+    return { e, master, evO: o, evNf: nf, evNg: ng, stop() { o.stop(); n.stop(); master.disconnect(); } };
   }
   const { real, imag } = engineHarmonics(key);
   const wave = ac.createPeriodicWave(real, imag);
-  const drive = ac.createGain();
-  const shaper = ac.createWaveShaper();
+  const osc = ac.createOscillator();
+  osc.setPeriodicWave(wave);
+  osc.start();
+  // tone layer
+  const drive = ac.createGain(), shaper = ac.createWaveShaper(), tone = ac.createGain();
   const curve = new Float32Array(1024);
-  for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; curve[i] = Math.tanh(x * (1.2 + e.rasp * 2.6)); }
+  for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; curve[i] = Math.tanh(x * (1 + e.rasp * 1.3)); }
   shaper.curve = curve;
   shaper.oversample = '2x';
-  const oscs = [0, 1].map((n) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.setPeriodicWave(wave);
-    g.gain.value = n ? 0.45 : 1;
-    o.detune.value = n ? 9 : 0;
-    o.connect(g);
-    g.connect(drive);
-    o.start();
-    return o;
-  });
-  drive.connect(shaper);
-  let node = shaper;
+  osc.connect(drive); drive.connect(shaper); shaper.connect(tone);
+  // breath layer: noise whose loudness follows the firing pulses
+  const nz = loop(), nband = ac.createBiquadFilter(), am = ac.createGain(), depth = ac.createGain(), breath = ac.createGain();
+  nband.type = 'bandpass';
+  nband.Q.value = 0.5;
+  am.gain.value = 0;
+  nz.connect(nband); nband.connect(am); am.connect(breath);
+  osc.connect(depth); depth.connect(am.gain);
+  // shared exhaust resonances and tone control
+  const mix = ac.createGain();
+  tone.connect(mix); breath.connect(mix);
+  let node = mix;
   for (const [hz, db] of e.f) {
-    const p = ac.createBiquadFilter();
-    p.type = 'peaking';
-    p.frequency.value = hz;
-    p.Q.value = 1.6;
-    p.gain.value = db;
-    node.connect(p);
-    node = p;
+    const pk = ac.createBiquadFilter();
+    pk.type = 'peaking';
+    pk.frequency.value = hz;
+    pk.Q.value = 1.3;
+    pk.gain.value = db * 0.8;
+    node.connect(pk);
+    node = pk;
   }
   const lp = ac.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.Q.value = 0.6;
+  lp.Q.value = 0.5;
   node.connect(lp);
   lp.connect(master);
-  // intake roar
-  const roar = ac.createBufferSource(), rf = ac.createBiquadFilter(), rg = ac.createGain();
-  roar.buffer = noise;
-  roar.loop = true;
-  rf.type = 'bandpass';
-  rf.Q.value = 0.9;
-  rg.gain.value = 0;
-  roar.connect(rf);
-  rf.connect(rg);
-  rg.connect(master);
-  roar.start();
-  // turbo whistle
-  let tw = null, tg = null;
+  // tiny random speed changes so no two engine cycles are identical
+  const jn = loop(0.012), jf = ac.createBiquadFilter(), jg = ac.createGain();
+  jf.type = 'lowpass';
+  jf.frequency.value = 7;
+  jg.gain.value = 0;
+  jn.connect(jf); jf.connect(jg); jg.connect(osc.frequency);
+  // turbo: an airy rush, not a whistle
+  let tf = null, tg = null, tn = null;
   if (e.turbo > 0) {
-    tw = ac.createOscillator();
+    tn = loop();
+    tf = ac.createBiquadFilter();
     tg = ac.createGain();
-    tw.type = 'sine';
+    tf.type = 'bandpass';
+    tf.Q.value = 2.2;
     tg.gain.value = 0;
-    tw.connect(tg);
-    tg.connect(master);
-    tw.start();
+    tn.connect(tf); tf.connect(tg); tg.connect(master);
   }
-  return { e, master, oscs, drive, lp, rf, rg, tw, tg, roar, stop() { for (const o of oscs) o.stop(); roar.stop(); tw?.stop(); master.disconnect(); } };
+  return { e, master, osc, drive, tone, nband, depth, breath, lp, jg, tf, tg, stop() { osc.stop(); nz.stop(); jn.stop(); tn?.stop(); master.disconnect(); } };
 }
 
 // rpm 0-1 within the rev range, throttle 0-1, speedFrac 0-1
 export function setEngine(en, t, rpm, throttle, speedFrac, vol = 1) {
   const e = en.e;
   if (e.ev) {
-    const f = 180 + speedFrac * 1900 + throttle * 60;
-    en.ev[0].frequency.setTargetAtTime(f, t, 0.05);
-    en.ev[1].frequency.setTargetAtTime(f * 2.01, t, 0.05);
-    en.ev[2].frequency.setTargetAtTime(f * 3.3, t, 0.05);
-    en.master.gain.setTargetAtTime(vol * (0.012 + throttle * 0.035 + speedFrac * 0.03), t, 0.06);
+    en.evO.frequency.setTargetAtTime(70 + speedFrac * 520 + throttle * 20, t, 0.08);
+    en.evNf.frequency.setTargetAtTime(400 + speedFrac * 1400, t, 0.1);
+    en.evNg.gain.setTargetAtTime(0.02 + speedFrac * 0.1 + throttle * 0.03, t, 0.1);
+    en.master.gain.setTargetAtTime(vol * (0.03 + throttle * 0.05 + speedFrac * 0.05), t, 0.08);
     return;
   }
+  const racing = e.red > 9400;
   const revs = e.idle + rpm * (e.red - e.idle);
   const hz = revs / 120; // one engine cycle per two crank turns
-  for (const o of en.oscs) o.frequency.setTargetAtTime(hz, t, 0.035);
-  en.drive.gain.setTargetAtTime(0.16 + throttle * (0.3 + e.rasp * 0.35), t, 0.05);
-  en.lp.frequency.setTargetAtTime(500 + revs * 0.42 + throttle * (1500 + e.rasp * 2500), t, 0.05);
-  en.rf.frequency.setTargetAtTime(500 + rpm * 2200, t, 0.08);
-  en.rg.gain.setTargetAtTime(throttle * (0.01 + rpm * 0.035), t, 0.08);
-  if (en.tw) {
-    en.tw.frequency.setTargetAtTime(2600 + rpm * 6200, t, 0.12);
-    en.tg.gain.setTargetAtTime(e.turbo * throttle * rpm * rpm * 0.012, t, throttle > 0 ? 0.25 : 0.05);
+  en.osc.frequency.setTargetAtTime(hz, t, 0.035);
+  en.jg.gain.setTargetAtTime(hz * (0.02 + (1 - rpm) * 0.03), t, 0.1);
+  en.drive.gain.setTargetAtTime(0.2 + throttle * (0.25 + e.rasp * 0.25), t, 0.05);
+  en.tone.gain.setTargetAtTime(racing ? 0.75 : 0.55, t, 0.05);
+  en.nband.frequency.setTargetAtTime(300 + revs * 0.12 + throttle * 500, t, 0.06);
+  en.depth.gain.setTargetAtTime(0.5 + throttle * 0.9, t, 0.05);
+  en.breath.gain.setTargetAtTime((racing ? 0.5 : 0.9) * (0.35 + throttle * 0.65), t, 0.05);
+  en.lp.frequency.setTargetAtTime(320 + revs * (racing ? 0.4 : 0.22) + throttle * (700 + e.rasp * (racing ? 2600 : 1100)), t, 0.05);
+  if (en.tf) {
+    en.tf.frequency.setTargetAtTime(1800 + rpm * 2600, t, 0.15);
+    en.tg.gain.setTargetAtTime(e.turbo * throttle * rpm * 0.02, t, throttle > 0 ? 0.3 : 0.06);
   }
-  en.master.gain.setTargetAtTime(vol * (e.quiet ?? 1) * (0.05 + throttle * 0.07 + rpm * 0.05), t, 0.06);
+  en.master.gain.setTargetAtTime(vol * (e.quiet ?? 1) * (0.07 + throttle * 0.09 + rpm * 0.05), t, 0.06);
 }
 
 export function startEngine(key) {

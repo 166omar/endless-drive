@@ -76,10 +76,10 @@ function materials() {
 // ---- wheels ---------------------------------------------------------------------
 const wheelCache = new Map();
 function wheelGeo(r, w, rimHex, style) {
-  const key = r.toFixed(3) + '|' + w.toFixed(3) + '|' + rimHex + '|' + style;
+  const key = r.toFixed(3) + '|' + w.toFixed(3) + '|' + rimHex + '|' + style + '|' + quality;
   if (wheelCache.has(key)) return wheelCache.get(key);
   const g = new Geo();
-  const n = 20, rim = rgb(rimHex), rimD = shade(rim, 0.55);
+  const n = quality === 'low' ? 20 : 32, rim = rgb(rimHex), rimD = shade(rim, 0.55);
   const xo = w / 2, xi = -w / 2, xs = xo - 0.03, rs = r - 0.028, rr = r * 0.7, xb = xo - 0.085;
   const Q = (x, rad, a) => [x, rad * Math.cos(a), rad * Math.sin(a)];
   for (let i = 0; i < n; i++) {
@@ -153,7 +153,7 @@ export function buildCar(def, paintHex) {
     keep.push(f);
   }
   fs = keep;
-  const step = soft > 0 ? (quality === 'low' ? 0.045 : 0.03) : 0.2;
+  const step = soft > 0 ? (quality === 'low' ? 0.045 : 0.022) : 0.2;
   const dense = [];
   for (let i = 0; i < fs.length; i++) {
     dense.push(fs[i]);
@@ -197,7 +197,21 @@ export function buildCar(def, paintHex) {
     geo.quad(a0, a1, b1, b0, col);
     geo.quad(mir(a0), mir(b0), mir(b1), mir(a1), col);
   };
-  const rings = fs.map(ring);
+  // rounder version of a cross-section: an extra point curved in between each pair
+  const ringFine = (f) => {
+    const R = ring(f), out = [];
+    for (let i = 0; i < 9; i++) {
+      const p0 = R[Math.max(0, i - 1)], p1 = R[i], p2 = R[i + 1], p3 = R[Math.min(9, i + 2)];
+      out.push(p1);
+      const lx = (p1[0] + p2[0]) / 2, ly = (p1[1] + p2[1]) / 2;
+      const cx = (-p0[0] + 9 * p1[0] + 9 * p2[0] - p3[0]) / 16, cy = (-p0[1] + 9 * p1[1] + 9 * p2[1] - p3[1]) / 16;
+      const t = i >= 7 ? 0 : soft * 0.9;
+      out.push([lx + (cx - lx) * t, ly + (cy - ly) * t, p1[2]]);
+    }
+    out.push(R[9]);
+    return out;
+  };
+  const rings = fs.map(ringFine);
   const stripe = d.stripe != null ? rgb(d.stripe) : null;
   const cover = d.engineCover != null ? rgb(d.engineCover) : TRIM;
   for (let s = 0; s < fs.length - 1; s++) {
@@ -223,19 +237,19 @@ export function buildCar(def, paintHex) {
       if (k === 6 && d.lower != null) col = lower;
       if (k === 7) col = d.lower != null ? lower : shade(paint, 0.9);
       if (k === 8) col = DARK;
-      quadBoth(col === GLASS ? gl : g, A[k], A[k + 1], B[k + 1], B[k], col);
+      for (const q of [2 * k, 2 * k + 1]) quadBoth(col === GLASS ? gl : g, A[q], A[q + 1], B[q + 1], B[q], col);
       // headlining under the roof so the sky does not show through it
       if (cabin && !F1 && !screen && !rear && k <= 2 && col !== GLASS && quality !== 'low') {
         const dn = (q) => [q[0], q[1] - 0.025, q[2]];
-        quadBoth(x, dn(B[k]), dn(B[k + 1]), dn(A[k + 1]), dn(A[k]), DARK);
+        for (const q of [2 * k, 2 * k + 1]) quadBoth(x, dn(B[q]), dn(B[q + 1]), dn(A[q + 1]), dn(A[q]), DARK);
       }
     }
   }
   // nose and tail faces
   const cap = (R, frontFace) => {
-    const c = [0, (R[0][1] + R[9][1]) / 2, R[0][2]];
-    for (let k = 0; k < 9; k++) {
-      const col = k >= 6 ? TRIM : paint;
+    const c = [0, (R[0][1] + R[18][1]) / 2, R[0][2]];
+    for (let k = 0; k < 18; k++) {
+      const col = k >= 12 ? TRIM : paint;
       if (frontFace) { g.tri(c, R[k + 1], R[k], col); g.tri(c, mir(R[k]), mir(R[k + 1]), col); }
       else { g.tri(c, R[k], R[k + 1], col); g.tri(c, mir(R[k + 1]), mir(R[k]), col); }
     }
@@ -248,8 +262,8 @@ export function buildCar(def, paintHex) {
 
   // a thin line across the side panels (door edges, pillars)
   const seam = (f, k0, k1, col, wide = 0.008, lift = 0.006) => {
-    const A = ring(f), B = ring(f + (wide / L) * 1.6);
-    for (let k = k0; k < k1; k++) {
+    const A = ringFine(f), B = ringFine(f + (wide / L) * 1.6);
+    for (let k = k0 * 2; k < k1 * 2; k++) {
       const o = (p) => [p[0] + lift, p[1], p[2]];
       quadBoth(x, o(A[k]), o(A[k + 1]), o(B[k + 1]), o(B[k]), col);
     }
@@ -268,7 +282,7 @@ export function buildCar(def, paintHex) {
   const arch = (zc, r, ar, side) => {
     const f = (zF - zc) / L;
     const ax = side * (wAt(f) + 0.014), bot = bottom(f) + 0.02;
-    const n = 16, c = [ax, Math.max(r, bot), zc];
+    const n = quality === 'low' ? 16 : 30, c = [ax, Math.max(r, bot), zc];
     const flare = d.flare != null ? rgb(d.flare) : paint;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
@@ -299,8 +313,8 @@ export function buildCar(def, paintHex) {
       x.tube(s * w * 0.66, y - 0.02, zOf(0.05) + 0.012, 0.1, 0.2, 10, LENS, LIGHT);
     } else if (hl === 'quad') {
       for (const k of [0.74, 0.44]) {
-        x.box(s * w * k, d.noseH - 0.07, zN + 0.01, 0.24, 0.16, 0.05, TRIM);
-        x.box(s * w * k, d.noseH - 0.07, zN + 0.03, 0.19, 0.11, 0.03, LIGHT);
+        x.box(s * w * k, d.noseH - 0.09, zN - 0.005, 0.22, 0.12, 0.05, TRIM);
+        x.box(s * w * k, d.noseH - 0.09, zN + 0.012, 0.17, 0.08, 0.03, LIGHT);
       }
     } else if (hl === 'pop') {
       x.box(s * w * 0.6, y + 0.012, zOf(0.11), 0.44, 0.03, 0.28, shade(paint, 0.78));
@@ -317,9 +331,11 @@ export function buildCar(def, paintHex) {
       x.tube(s * w * 0.72, y - 0.015, zOf(0.05), 0.085, 0.18, 10, TRIM, LIGHT);
       x.tube(s * w * 0.46, y - 0.005, zOf(0.04), 0.075, 0.18, 10, TRIM, LIGHT);
     } else if (hl === 'tall') {
-      x.box(s * w * 0.72, y - 0.04, zOf(0.045), 0.3, 0.16, 0.36, TRIM);
-      x.box(s * w * 0.72, y - 0.035, zOf(0.045) + 0.03, 0.24, 0.11, 0.34, LIGHT);
-      x.box(s * w * 0.9, y - 0.035, zOf(0.06), 0.06, 0.1, 0.24, AMBER);
+      // long lamp laid into the top of the wing, flush with the surface
+      const R2 = ring(0.07), lx = s * R2[3][0] * 0.9, ly = R2[3][1];
+      x.box(lx, ly - 0.022, zOf(0.08), 0.2, 0.06, 0.46, TRIM, s * -0.2);
+      x.box(lx, ly - 0.014, zOf(0.062), 0.14, 0.055, 0.2, LIGHT, s * -0.2);
+      x.box(lx - s * 0.012, ly - 0.014, zOf(0.105), 0.12, 0.05, 0.13, LENS, s * -0.2);
     }
     // side intake in the bumper, indicator, mirror on a stalk
     const bw = wAt(0.01), by = bottom(0);
