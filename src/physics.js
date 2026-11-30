@@ -57,9 +57,21 @@ export function stepCar(c, inp, dt, road) {
   // on a rough track, short stiff suspension keeps bottoming out and scrubs speed
   if (sd && av > 0.2) a -= dir * (sd.drag * (1 - 0.8 * off) + sd.rough * av * 0.09 * Math.max(0, 1 - (sp.travel || 0.06) / 0.24));
   a -= 9.81 * loc.slope * Math.cos(rel) * 0.55;
-  c.v += a * dt;
+  // rocks: a wall of resistance the car has to out-climb. Suspension and off-road
+  // ability lower it; if the engine cannot beat it, the car is stuck.
+  const rockFn = road.theme && road.theme.rock;
+  c.rock = rockFn ? rockFn(c.x, c.z) : 0;
+  c.stuck = false;
+  if (c.rock > 0.02 && !c.winch) {
+    const wall = c.rock * (9.5 - 7.5 * Math.min(1, sp.climb || 0));
+    if (av > 0.35) { a -= dir * (wall + c.rock * av * 1.3 * (1 - 0.75 * Math.min(1, sp.climb || 0))); c.stuck = inp.throttle > 0.2 && av < 0.8 && c.rock > 0.2; }
+    else if (Math.abs(a) <= wall) { c.stuck = inp.throttle > 0.2 || inp.brake > 0.2; a = 0; c.v = 0; }
+    else a -= Math.sign(a) * wall;
+  }
+  if (c.winch) c.v = Math.min(Math.max(v, 0) + 5 * dt, 2.6); // the winch drags the car forward at walking pace
+  else c.v += a * dt;
   if (c.v < -9) c.v = -9;
-  if (inp.throttle === 0 && inp.brake === 0 && Math.abs(c.v) < 0.25 && Math.abs(loc.slope) < 0.06) c.v = 0;
+  if (!c.winch && inp.throttle === 0 && inp.brake === 0 && Math.abs(c.v) < 0.25 && Math.abs(loc.slope) < 0.06) c.v = 0;
 
   // --- steering
   const steerMax = (sp.maxSteer * tune.steer) / (1 + av * sp.steerFall * (tune.drift ? 0.6 : 1));

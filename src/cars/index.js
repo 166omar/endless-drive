@@ -61,13 +61,36 @@ export function specFrom(row, def, cat) {
   const g = row.g ?? 1.2;
   return {
     topSpeed: vt, pw, cd, aMax: hi, half: def.W / 2, wb: def.wb, len: def.L,
-    susF: row.susF ?? (SUS[cat] || SUS.super)[0], susZ: (SUS[cat] || SUS.super)[1], travel: row.travel ?? (SUS[cat] || SUS.super)[2], hcg: (SUS[cat] || SUS.super)[3], offroad: row.off ?? (SUS[cat] || SUS.super)[4],
+    susF: row.susF ?? (SUS[cat] || SUS.super)[0], susZ: (SUS[cat] || SUS.super)[1], travel: row.travel ?? (SUS[cat] || SUS.super)[2], hcg: (SUS[cat] || SUS.super)[3], offroad: row.off ?? (SUS[cat] || SUS.super)[4], climb: (row.off ?? (SUS[cat] || SUS.super)[4]) * 0.6,
     grip: g * 9.81, dfK: (row.df ?? 1) * 0.00032,
     brake: 9.5 + g * 4.5,
     maxSteer: row.steer ?? 0.52, steerFall: 0.055,
     gears: row.gears ?? 6, drv: row.drv ?? 'rwd',
     audio: ENGINE[row.id] || 'v8',
   };
+}
+
+// Upgrades bought with tokens, per car, levels 0 to MAX_LEVEL.
+export const UPGRADES = [
+  { id: 'engine', name: 'Engine', text: 'More power, quicker off the line, higher top speed' },
+  { id: 'brakes', name: 'Brakes', text: 'Stops in a shorter distance' },
+  { id: 'tyres', name: 'Tyres', text: 'More grip in corners' },
+  { id: 'susp', name: 'Suspension', text: 'More wheel travel; copes with rough ground and climbs rocks' },
+];
+export const MAX_LEVEL = 5;
+export const upgradeCost = (level) => 250 * Math.pow(2, level);
+// The driving figures for a car with its upgrades applied.
+export function tunedSpec(c, u = {}) {
+  const e = u.engine | 0, b = u.brakes | 0, t = u.tyres | 0, s = u.susp | 0;
+  const row = e ? { ...c.row, hp: c.row.hp * (1 + 0.1 * e), v: c.row.v * (1 + 0.035 * e), t0: c.row.t0 * (1 - 0.05 * e) } : c.row;
+  const sp = specFrom(row, c.def, c.cat);
+  sp.brake *= 1 + 0.1 * b;
+  sp.grip *= 1 + 0.05 * t;
+  const baseOff = sp.offroad;
+  sp.travel = sp.travel * (1 + 0.12 * s) + 0.012 * s;
+  sp.offroad = Math.min(1.2, baseOff + 0.08 * s);
+  sp.climb = Math.min(1.15, baseOff * 0.6 + 0.09 * s);
+  return sp;
 }
 
 export const CARS = [];

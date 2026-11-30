@@ -6,7 +6,7 @@ import highway from './world/themes/highway.js';
 import trail from './world/themes/trail.js';
 import { makeSuspension, stepSuspension, applySuspension, restWheels } from './suspension.js';
 import { Traffic, trafficMaterial } from './world/traffic.js';
-import { CARS, CATEGORIES, carById } from './cars/index.js';
+import { CARS, CATEGORIES, carById, UPGRADES, MAX_LEVEL, upgradeCost, tunedSpec } from './cars/index.js';
 import { buildCar, disposeCar, setCarQuality, buildTrafficGeometry } from './cars/generator.js';
 import { modelManifest, loadCarModel, disposeModel } from './cars/models.js';
 import { makeCar, placeOnRoad, stepCar, autoInput, tune } from './physics.js';
@@ -174,6 +174,13 @@ let gAngle = 0.7, gDrag = null, gSpin = true;
 let state = 'loading';
 let world = null, worldKey = '';
 let traffic = null, trafficFresh = false;
+// the car's driving figures with its upgrades applied
+let specKey = '', specVal = null;
+function curSpec() {
+  const u = save.upg[def.id] || {}, k = def.id + JSON.stringify(u);
+  if (k !== specKey) { specKey = k; specVal = tunedSpec(def, u); }
+  return specVal;
+}
 let sus = null; // suspension state for the car on screen
 // tokens: 1 per metre drifted, 50 for a close pass; a crash halves what this drive has earned.
 // They are added to the saved total when you go back to the main menu.
@@ -185,8 +192,9 @@ function pop(text, kind) {
   clearTimeout(pop.t);
   pop.t = setTimeout(() => { el.className = 'pop ' + kind; }, 1400);
 }
+// Tokens earned on a drive go into the bank whenever you leave the driving screen.
 function bankTokens() {
-  if (runTokens >= 1) { save.tokens = (save.tokens || 0) + Math.floor(runTokens); persist(); }
+  if (runTokens >= 1) { const n = Math.floor(runTokens); save.tokens = (save.tokens || 0) + n; persist(); toast('Banked ' + n.toLocaleString() + ' tokens'); }
   runTokens = 0;
   chain = 0;
 }
@@ -199,7 +207,7 @@ function crash() {
   if (lost > 0) pop('Crash  -' + lost.toLocaleString(), 'bad');
 }
 const startLat = () => world.road.lanes[world.road.lanesPerSide - 1].lat; // outer left lane
-const trafficCount = () => Math.min(save.traffic | 0, TRAFFIC_CAP[save.quality]);
+const trafficCount = () => (THEME.noTraffic ? 0 : Math.min(save.traffic | 0, TRAFFIC_CAP[save.quality]));
 function applyTune() {
   tune.steer = save.tune.steer;
   tune.grip = save.tune.grip;
@@ -255,7 +263,7 @@ function setVisual() {
   (state === 'drive' || state === 'paused' ? scene : garage).add(visual);
   if (visual.parent === garage) { visual.position.set(0, 0, 0); visual.rotation.set(0, 0, 0); }
   blob.scale.set(def.def.W * 1.5, def.def.L * 1.25, 1);
-  if (car) { car.spec = def.spec; car.visual = visual; }
+  if (car) { car.spec = curSpec(); car.visual = visual; }
   upgradeToModel();
 }
 
@@ -298,7 +306,8 @@ function toMenu() {
   $('mMapName').textContent = THEME.name;
   const b = save.best;
   $('mBest').textContent = b.dist > 0 ? 'Longest drive ' + distText(b.dist) + ' · Fastest ' + Math.round(b.top * speedUnit()) + ' ' + unitName() : 'Road code ' + save.seed;
-  $('mTok').textContent = 'Tokens ' + (save.tokens || 0).toLocaleString();
+  $('mTok').textContent = 'Bank ' + (save.tokens || 0).toLocaleString() + ' tokens';
+  $('mBank').textContent = (save.tokens || 0).toLocaleString() + ' tokens';
   show('menu');
 }
 
@@ -379,7 +388,7 @@ function renderCarInfo() {
   $('cBrand').textContent = def.brand;
   $('cName').textContent = def.model;
   const r = def.row;
-  const stat = [['Top speed', Math.round((r.v / 3.6) * speedUnit()) + ' ' + unitName()], ['0–100 km/h', r.t0.toFixed(1) + ' s'], ['Power', r.hp + ' hp'], ['Weight', r.kg + ' kg'], ['Drive', { rwd: 'Rear', awd: 'All-wheel', fwd: 'Front' }[r.drv] || 'Rear'], ['Engine', ENGINES[def.spec.audio]?.name || '']];
+  const stat = [['Top speed', Math.round((r.v / 3.6) * speedUnit()) + ' ' + unitName()], ['0–100 km/h', r.t0.toFixed(1) + ' s'], ['Power', r.hp + ' hp'], ['Weight', r.kg + ' kg'], ['Drive', { rwd: 'Rear', awd: 'All-wheel', fwd: 'Front' }[r.drv] || 'Rear'], ['Engine', ENGINES[curSpec().audio]?.name || '']];
   $('cStats').replaceChildren(...stat.flatMap(([k, v]) => {
     const a = document.createElement('span'), b = document.createElement('b');
     a.textContent = k;
@@ -432,12 +441,15 @@ function startDrive() {
       traffic = new Traffic(scene, world.road, makeTrafficMesh, save.seed);
     }
     if (!car) {
-      car = makeCar(def.spec, visual);
+      car = makeCar(curSpec(), visual);
       placeOnRoad(car, world.road, startI, startLat());
-    } else { car.spec = def.spec; car.visual = visual; }
+    } else { car.spec = curSpec(); car.visual = visual; }
     world.rebase(Math.round(car.x), Math.round(car.z));
     world.prime(car.x, car.z, car.hint);
     traffic.setCount(trafficCount());
+    $('hWinch').hidden = !THEME.winch;
+    releaseWinch();
+    sus = null;
     nearSeen = traffic.near;
     chain = 0;
     trafficFresh = traffic.cars.length === 0;
@@ -450,7 +462,7 @@ function startDrive() {
     state = 'drive';
     show('hud');
     $('hUnit').textContent = unitName();
-    startEngine(def.spec.audio);
+    startEngine(curSpec().audio);
     setMuted(save.sound !== 'on');
     setTimeout(() => { $('hint').style.opacity = 0; }, 6000);
   }, 60);
@@ -459,6 +471,8 @@ let snapCam = false;
 function pause() {
   if (state !== 'drive') return;
   state = 'paused';
+  bankTokens();
+  releaseWinch();
   savePos();
   updateEngine(0, 0, 0);
   setSkid(0);
@@ -475,6 +489,18 @@ const fwd = new THREE.Vector3();
 function stepDrive(dt) {
   const inp = auto ? autoInput(car, world.road, autoOut, autoSpeed) : readInput(dt);
   const sub = Math.abs(car.v) > 45 ? 3 : 2;
+  // winch: drags the car toward an anchor further up the track
+  if (winch.on) {
+    const dx = winch.x - car.x, dz = winch.z - car.z, dist = Math.hypot(dx, dz);
+    if (dist < 4 || inp.brake > 0.5) releaseWinch(dist < 4 ? 'Winch released' : '');
+    else {
+      let turn = Math.atan2(dx, dz) - car.yaw;
+      while (turn > Math.PI) turn -= Math.PI * 2;
+      while (turn < -Math.PI) turn += Math.PI * 2;
+      car.yaw += turn * Math.min(1, dt * 1.4);
+    }
+  }
+  car.winch = winch.on;
   let railHit = 0;
   for (let n = 0; n < sub; n++) { stepCar(car, inp, dt / sub, world.road); railHit = Math.max(railHit, car.hit); }
   world.update(car.x, car.z, car.hint, 1);
@@ -508,7 +534,7 @@ function stepDrive(dt) {
   // car visual
   const lx = car.x - o.x, lz = car.z - o.z;
   visual.position.set(lx, car.y + 0.03, lz);
-  if (!sus || sus.visual !== visual) { sus = makeSuspension(def.spec, visual.userData.wheels); sus.visual = visual; }
+  if (!sus || sus.visual !== visual) { sus = makeSuspension(curSpec(), visual.userData.wheels); sus.visual = visual; }
   stepSuspension(sus, car, THEME.bump || null, dt);
   applySuspension(sus, visual, car.y + 0.03, car.pitch, car.yaw);
   for (const w of visual.userData.wheels) {
@@ -520,6 +546,19 @@ function stepDrive(dt) {
   if (SHADOWS) { sun.position.set(lx + sunDir.x * 45, car.y + sunDir.y * 45, lz + sunDir.z * 45); sun.target.position.set(lx, car.y, lz); }
   blob.position.set(lx, car.y + 0.07, lz);
   blob.rotation.set(-Math.PI / 2 + car.pitch, car.yaw, 0);
+
+  // winch cable, and a prompt when the car is stuck on rocks
+  cable.visible = stake.visible = winch.on;
+  if (winch.on) {
+    const f = curSpec().len / 2, p = cable.geometry.attributes.position;
+    p.setXYZ(0, lx + Math.sin(car.yaw) * f, car.y + 0.55, lz + Math.cos(car.yaw) * f);
+    p.setXYZ(1, winch.x - o.x, winch.y + 0.6, winch.z - o.z);
+    p.needsUpdate = true;
+    stake.position.set(winch.x - o.x, winch.y + 0.4, winch.z - o.z);
+  }
+  if (car.stuck && !winch.on) { stuckT += dt; if (stuckT > 0.9) { stuckT = -4; pop(THEME.winch ? 'Stuck. Use the WINCH' : 'Stuck', 'bad'); } }
+  else if (stuckT > 0) stuckT = 0;
+  else if (stuckT < 0) stuckT = Math.min(0, stuckT + dt);
 
   // tyre smoke and squeal while sliding
   const slide = Math.abs(car.vLat), moving = Math.abs(car.v) > 6;
@@ -582,7 +621,7 @@ function stepGarage(dt) {
   gCam.position.set(Math.sin(gAngle) * r, 2.3, Math.cos(gAngle) * r);
   gCam.lookAt(0, 0.55, 0);
   // shift the car to the right of the screen when a panel covers the left
-  const shift = wide ? -Math.min(0.42, 400 / innerWidth) * 0.5 : -0.12;
+  const shift = wide ? -Math.min(0.42, 400 / innerWidth) * 0.5 : -0.24;
   gCam.setViewOffset(innerWidth, innerHeight, shift * innerWidth, wide ? -innerHeight * 0.1 : -innerHeight * 0.04, innerWidth, innerHeight);
 }
 
@@ -637,6 +676,76 @@ function closeSettings() {
   } else toMenu();
 }
 
+// ---------- winch ----------
+const winch = { on: false, x: 0, y: 0, z: 0 };
+let stuckT = 0;
+const cable = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)), new THREE.LineBasicMaterial({ color: 0x1b1d20 }));
+cable.frustumCulled = false;
+cable.visible = false;
+const stake = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.2, 0.16), new THREE.MeshLambertMaterial({ color: 0xd9a514 }));
+stake.visible = false;
+scene.add(cable, stake);
+const anchorTmp = { x: 0, y: 0, z: 0, th: 0, slope: 0 };
+function releaseWinch(msg) {
+  if (!winch.on) return;
+  winch.on = false;
+  if (car) car.winch = false;
+  $('hWinch').classList.remove('on');
+  if (msg) toast(msg);
+}
+function toggleWinch() {
+  if (winch.on) { releaseWinch('Winch released'); return; }
+  if (!car || Math.abs(car.v) > 4) { toast('Slow down to use the winch'); return; }
+  // hook onto a point 24 m further up the track
+  world.road.at(car.loc.i * 4 + car.loc.along + 24, 0, anchorTmp);
+  winch.x = anchorTmp.x; winch.y = anchorTmp.y; winch.z = anchorTmp.z;
+  winch.on = true;
+  $('hWinch').classList.add('on');
+  toast('Winch hooked on. Brake to let go.');
+}
+
+// ---------- upgrades ----------
+let upgFrom = 'menu';
+function openUpgrades(from) {
+  upgFrom = from;
+  $('uCar').textContent = def.name;
+  $('uBank').textContent = (save.tokens || 0).toLocaleString();
+  const u = save.upg[def.id] || {};
+  $('uList').replaceChildren(...UPGRADES.map((up) => {
+    const lvl = u[up.id] | 0, cost = upgradeCost(lvl), full = lvl >= MAX_LEVEL;
+    const row = document.createElement('div'), txt = document.createElement('div'), nm = document.createElement('b'), ds = document.createElement('small'), pips = document.createElement('div'), btn = document.createElement('button');
+    row.className = 'urow';
+    txt.className = 'ut';
+    nm.textContent = up.name;
+    ds.textContent = up.text;
+    pips.className = 'pips';
+    pips.textContent = '\u25CF'.repeat(lvl) + '\u25CB'.repeat(MAX_LEVEL - lvl);
+    pips.setAttribute('aria-label', 'Level ' + lvl + ' of ' + MAX_LEVEL);
+    txt.append(nm, ds, pips);
+    btn.className = 'btn' + (full ? '' : ' primary');
+    btn.textContent = full ? 'Max' : cost.toLocaleString();
+    btn.disabled = full || (save.tokens || 0) < cost;
+    btn.onclick = () => {
+      if ((save.tokens || 0) < cost) return;
+      save.tokens -= cost;
+      save.upg[def.id] = { ...u, [up.id]: lvl + 1 };
+      persist();
+      if (car) car.spec = curSpec();
+      sus = null;
+      openUpgrades(upgFrom);
+    };
+    row.append(txt, btn);
+    return row;
+  }));
+  $('upg').classList.add('on');
+}
+function closeUpgrades() {
+  $('upg').classList.remove('on');
+  $('mTok').textContent = 'Bank ' + (save.tokens || 0).toLocaleString() + ' tokens';
+  $('mBank').textContent = (save.tokens || 0).toLocaleString() + ' tokens';
+  if (state === 'cars') renderCarInfo();
+}
+
 // ---------- map picker ----------
 function openMaps() {
   $('mapList').replaceChildren(...Object.values(THEMES).map((t) => {
@@ -661,6 +770,10 @@ function slider(id, get, set, text) {
 
 function boot() {
   $('mMapBtn').onclick = openMaps;
+  $('mUpg').onclick = () => openUpgrades('menu');
+  $('cUpg').onclick = () => openUpgrades('cars');
+  $('uDone').onclick = closeUpgrades;
+  $('hWinch').onclick = toggleWinch;
   $('mapDone').onclick = () => $('maps').classList.remove('on');
   slider('sTraffic', () => save.traffic, (v) => { save.traffic = v; }, (v) => (v > TRAFFIC_CAP[save.quality] ? TRAFFIC_CAP[save.quality] + ' max' : v === 0 ? 'None' : v + ' cars'));
   slider('sSteer', () => Math.round(save.tune.steer * 100), (v) => { save.tune.steer = v / 100; }, (v) => v + '%');
@@ -754,7 +867,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,
