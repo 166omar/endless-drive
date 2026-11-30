@@ -1,0 +1,28 @@
+// Settings and progress kept on the device.
+const KEY = 'endlessDrive1';
+const DEFAULTS = {
+  quality: 'low', sound: 'on', units: 'kmh', seed: 2026, carId: 'h01',
+  paint: {}, favs: [], pos: null, best: { top: 0, dist: 0 }, cam: 0,
+};
+export const save = { ...DEFAULTS };
+try {
+  const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (raw && typeof raw === 'object') Object.assign(save, raw);
+  save.best = { ...DEFAULTS.best, ...(save.best || {}) };
+  save.paint = save.paint || {};
+  save.favs = Array.isArray(save.favs) ? save.favs : [];
+} catch (e) { /* first run or storage blocked */ }
+
+let timer = null;
+export function persist() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* storage full or blocked */ }
+  }, 200);
+}
+
+export const QUALITY = {
+  low: { view: 250, pr: 1, density: 0.45 },
+  medium: { view: 375, pr: 1.25, density: 0.7 },
+  high: { view: 500, pr: 1.5, density: 1 },
+};

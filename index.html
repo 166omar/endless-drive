@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Endless Drive</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+:root{--bg:#0b1220;--panel:rgba(13,20,34,.88);--line:rgba(255,255,255,.12);--text:#eef2f8;--dim:#9aa7bb;--accent:#ffb020;--accent-ink:#1a1204}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.screen{position:fixed;inset:0;display:none}
+.screen.on{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:600;letter-spacing:.02em}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn:active{transform:translateY(1px)}
+
+/* loading */
+#loading.on{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);z-index:50}
+#loading .bar{width:180px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+#loading .bar i{display:block;width:40%;height:100%;background:var(--accent);animation:slide 1s ease-in-out infinite alternate}
+@keyframes slide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}
+
+/* main menu */
+#menu .title{position:absolute;left:max(24px,env(safe-area-inset-left));top:22px}
+#menu h1{margin:0;font-size:clamp(26px,5.2vh,44px);font-weight:800;letter-spacing:.04em;text-wrap:balance}
+#menu h1 span{color:var(--accent)}
+#menu .sub{color:var(--dim);font-size:14px;margin-top:4px}
+#menu .col{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:24px;display:flex;flex-direction:column;gap:10px;width:min(250px,36vw)}
+#menu .col .btn{justify-content:flex-start}
+#menu .col .btn.primary{min-height:56px;font-size:19px}
+#menu .col small{display:block;color:var(--dim);font-weight:500;font-size:12px;margin-left:auto;padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+#menu .now{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:24px;text-align:right}
+#menu .now b{display:block;font-size:20px}
+#menu .now span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+
+/* car picker */
+#cars .panel{position:absolute;left:0;top:0;bottom:0;width:min(400px,48vw);background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px max(12px,env(safe-area-inset-left));padding-right:12px;gap:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none;touch-action:pan-x}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.07);font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap}
+.tab.on{background:var(--accent);color:var(--accent-ink)}
+.tabs.small .tab{padding:6px 11px;font-size:12px}
+.tabs.small .tab.on{background:rgba(255,255,255,.9);color:#10151f}
+#carList{flex:1;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.car{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid transparent;width:100%}
+.car.on{border-color:var(--accent);background:rgba(255,176,32,.12)}
+.car .sw{width:10px;height:30px;border-radius:3px;flex:none}
+.car .nm{flex:1;min-width:0}
+.car .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.car .nm i{font-style:normal;color:var(--dim);font-size:12px}
+.car .v{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim);white-space:nowrap}
+.car .fav{font-size:18px;color:var(--dim);padding:4px 2px;line-height:1}
+.car .fav.on{color:var(--accent)}
+#cars .info{position:absolute;right:max(16px,env(safe-area-inset-right));top:14px;text-align:right}
+#cars .info h2{margin:0;font-size:clamp(18px,4vh,26px);text-wrap:balance}
+#cars .info .brand{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#cars .stats{position:absolute;right:max(16px,env(safe-area-inset-right));top:74px;display:grid;grid-template-columns:auto auto;gap:3px 14px;font-size:13px;text-align:right}
+#cars .stats span{color:var(--dim)}
+#cars .stats b{font-variant-numeric:tabular-nums}
+#swatches{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:74px;display:grid;grid-template-columns:repeat(6,26px);gap:8px}
+#swatches button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+#swatches button.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+#cars .go{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:16px;display:flex;gap:10px}
+
+/* settings + pause */
+.sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,9,16,.72);z-index:20}
+.sheet.on{display:flex}
+.sheet .box{width:min(440px,92vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;background:#101827;border:1px solid var(--line);border-radius:14px;padding:18px}
+.sheet h3{margin:0 0 12px;font-size:19px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.row label{font-size:14px}
+.row label small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.seg{display:flex;background:rgba(255,255,255,.07);border-radius:9px;padding:3px;flex:none}
+.seg button{padding:8px 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--dim)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.row input[type=number]{width:110px;height:38px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:inherit;padding:0 10px;text-align:right}
+.sheet .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:9px}
+
+/* driving display */
+#hud .speed{position:absolute;right:max(18px,env(safe-area-inset-right));top:12px;text-align:right;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+#hud .speed b{font-size:clamp(34px,9vh,58px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+#hud .speed i{font-style:normal;font-size:13px;color:#dfe6f0;margin-left:4px}
+#hud .gear{display:inline-block;min-width:26px;text-align:center;margin-right:10px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.35);font-weight:700;font-size:18px;vertical-align:8px}
+#hud .rev{height:5px;width:170px;margin:5px 0 0 auto;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}
+#hud .rev u{display:block;height:100%;width:0;background:var(--accent)}
+#hud .trip{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:13px;text-shadow:0 1px 5px rgba(0,0,0,.6);font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud .top{position:absolute;left:max(14px,env(safe-area-inset-left));top:10px;display:flex;gap:8px}
+#hud .ic{width:44px;height:44px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--line);font-size:13px;font-weight:700}
+.pad{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));display:none;gap:12px;align-items:flex-end}
+body.touch .pad{display:flex}
+.pad.l{left:max(18px,env(safe-area-inset-left))}
+.pad.r{right:max(18px,env(safe-area-inset-right))}
+.pad button{width:84px;height:84px;border-radius:18px;background:rgba(10,14,22,.42);border:2px solid rgba(255,255,255,.3);font-size:13px;font-weight:800;letter-spacing:.06em;touch-action:none}
+.pad button svg{width:38px;height:38px;fill:#fff;pointer-events:none}
+.pad button.on{background:rgba(255,176,32,.55);border-color:#fff}
+.pad .gas{height:118px;background:rgba(30,120,60,.42)}
+.pad .brk{background:rgba(150,30,30,.42)}
+.pad .hb{width:64px;height:64px;border-radius:50%;font-size:11px}
+#hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:13px;color:#e8edf5;background:rgba(0,0,0,.4);padding:7px 12px;border-radius:8px;white-space:nowrap;transition:opacity .6s}
+body.touch #hint{display:none}
+
+#rotate{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:17px}
+@media (orientation:portrait) and (max-width:820px){#rotate{display:flex}}
+#update{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;display:none;gap:10px;align-items:center;background:#101827;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+#update.on{display:flex}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:#101827;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#loading .bar i{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="loading" class="screen on"><div>Building the road</div><div class="bar"><i></i></div></div>
+
+<div id="menu" class="screen">
+  <div class="title"><h1>ENDLESS <span>DRIVE</span></h1><div class="sub">The road never ends.</div></div>
+  <div class="col">
+    <button class="btn primary" id="mDrive">Drive</button>
+    <button class="btn" id="mCars">Cars <small id="mCarName"></small></button>
+    <button class="btn" id="mSettings">Settings</button>
+  </div>
+  <div class="now"><b id="mMap">Alpine Pass</b><span id="mBest"></span></div>
+</div>
+
+<div id="cars" class="screen">
+  <div class="panel">
+    <div class="tabs" id="catTabs"></div>
+    <div class="tabs small" id="brandTabs"></div>
+    <div id="carList"></div>
+  </div>
+  <div class="info"><div class="brand" id="cBrand"></div><h2 id="cName"></h2></div>
+  <div id="swatches"></div>
+  <div class="stats" id="cStats"></div>
+  <div class="go"><button class="btn" id="cBack">Back</button><button class="btn primary" id="cDrive">Drive</button></div>
+</div>
+
+<div id="hud" class="screen">
+  <div class="top"><button class="ic" id="hPause" aria-label="Pause">II</button><button class="ic" id="hCam" aria-label="Change camera">CAM</button></div>
+  <div class="trip" id="hTrip"></div>
+  <div class="speed"><span class="gear" id="hGear">1</span><b id="hSpeed">0</b><i id="hUnit">km/h</i><div class="rev"><u id="hRev"></u></div></div>
+  <div class="pad l">
+    <button data-ctl="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8z"/></svg></button>
+    <button data-ctl="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8z"/></svg></button>
+  </div>
+  <div class="pad r">
+    <button class="hb" data-ctl="hand">HAND</button>
+    <button class="brk" data-ctl="brake">BRAKE</button>
+    <button class="gas" data-ctl="gas">GAS</button>
+  </div>
+  <div id="hint">Arrow keys or W A S D to drive · Space handbrake · C camera · Esc pause</div>
+</div>
+
+<div id="pause" class="sheet"><div class="box"><h3>Paused</h3>
+  <div class="stack">
+    <button class="btn primary" id="pResume">Resume</button>
+    <button class="btn" id="pReset">Put car back on the road</button>
+    <button class="btn" id="pCars">Change car</button>
+    <button class="btn" id="pSettings">Settings</button>
+    <button class="btn" id="pMenu">Main menu</button>
+  </div></div></div>
+
+<div id="settings" class="sheet"><div class="box"><h3>Settings</h3>
+  <div class="row"><label>Graphics<small>Low is best for older phones</small></label><div class="seg" id="sQuality"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
+  <div class="row"><label>Sound</label><div class="seg" id="sSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+  <div class="row"><label>Speed</label><div class="seg" id="sUnits"><button data-v="kmh">km/h</button><button data-v="mph">mph</button></div></div>
+  <div class="row"><label>Road code<small>The same code always gives the same road</small></label><input type="number" id="sSeed" min="1" max="999999" inputmode="numeric"></div>
+  <div class="foot"><button class="btn" id="sRandom">New random road</button><button class="btn primary" id="sDone">Done</button></div>
+</div></div>
+
+<div id="rotate">Turn your phone sideways to drive.</div>
+<div id="update"><span>A new version is ready.</span><button class="btn primary" id="updYes">Update</button><button class="btn" id="updNo">Later</button></div>
+<div id="toast"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

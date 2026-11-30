@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Car contact sheet</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+body{margin:0;background:#1b2433;color:#e8edf5;font:13px system-ui,sans-serif}
+.page{display:none;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px}
+.page.on{display:grid}
+figure{margin:0;background:#232f43;border-radius:6px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:3px 8px 5px}
+</style>
+</head>
+<body>
+<script type="module">
+// Developer page: draws every car from the front-side and rear-side for a visual check.
+import * as THREE from 'three';
+import { CARS } from './src/cars/index.js';
+import { buildCar } from './src/cars/generator.js';
+const ids = new URLSearchParams(location.search).get('ids');
+const list = ids ? CARS.filter((c) => ids.split(',').includes(c.id)) : CARS;
+const W = 360, H = 200;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a3850);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4a5568, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(3, 6, 4);
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 32), new THREE.MeshLambertMaterial({ color: 0x3a4a66 }));
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+const PER = 8;
+let page = null;
+const pages = [];
+list.forEach((c, n) => {
+  if (n % PER === 0) { page = document.createElement('div'); page.className = 'page'; document.body.append(page); pages.push(page); }
+  const car = buildCar(c.def);
+  scene.add(car);
+  for (const [a, h] of [[0.75, 2.2], [Math.PI + 0.7, 2.6]]) {
+    cam.position.set(Math.sin(a) * 7.2, h * 0.8, Math.cos(a) * 7.2);
+    cam.lookAt(0, 0.5, 0);
+    renderer.render(scene, cam);
+    const fig = document.createElement('figure'), img = new Image(), cap = document.createElement('figcaption');
+    img.src = renderer.domElement.toDataURL('image/png');
+    cap.textContent = c.id + ' · ' + c.name;
+    fig.append(img, cap);
+    page.append(fig);
+  }
+  scene.remove(car);
+});
+window.__pages = pages.length;
+window.__show = (i) => pages.forEach((p, k) => p.classList.toggle('on', k === i));
+window.__show(0);
+window.__done = true;
+</script>
+</body>
+</html>
