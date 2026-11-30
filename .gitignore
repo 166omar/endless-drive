@@ -2,3 +2,4 @@ models/test/
 
 .vercel
 .env*
+__pycache__/

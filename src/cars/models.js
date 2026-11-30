@@ -29,7 +29,25 @@ const WHEEL = /wheel|tyre|tire|rim(?![a-z])/i;
 const PAINT = /paint|carpaint|body(?!.*glass)|coque|karosserie/i;
 
 // entry = manifest row, def = the car's own measurements, paintHex = chosen colour or null
-export async function loadCarModel(entry, def, paintHex) {
+// A small sky gradient for reflections when the caller does not pass its own environment texture.
+let ownEnv = null;
+function skyEnv() {
+  if (ownEnv) return ownEnv;
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#6f9fd8'); g.addColorStop(0.45, '#cfe0f0'); g.addColorStop(0.5, '#8a8f86'); g.addColorStop(1, '#2a2d2e');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+  x.fillStyle = 'rgba(255,255,255,.6)';
+  for (const [cx, cy, w, h] of [[40, 30, 50, 10], [110, 22, 64, 12], [190, 36, 52, 10]]) { x.beginPath(); x.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2); x.fill(); }
+  ownEnv = new THREE.CanvasTexture(cv);
+  ownEnv.mapping = THREE.EquirectangularReflectionMapping;
+  ownEnv.colorSpace = THREE.SRGBColorSpace;
+  return ownEnv;
+}
+
+// env = optional equirect/cube texture for reflections (default: a built-in sky) -- used on shiny materials
+export async function loadCarModel(entry, def, paintHex, env) {
   const loader = await gltfLoader();
   const url = /^(https?:|\/)/.test(entry.file) ? entry.file : 'models/' + entry.file;
   if (!cache.has(url)) cache.set(url, loader.loadAsync(url));
@@ -83,6 +101,19 @@ export async function loadCarModel(entry, def, paintHex) {
     });
     o.material = Array.isArray(o.material) ? out : out[0];
   });
+
+  // reflections: give shiny PBR materials an environment map (once per shared material)
+  const envTex = env || (typeof document !== 'undefined' ? skyEnv() : null);
+  if (envTex) {
+    src.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+        if (!m || m.envMap || m.userData._env || !(m.isMeshStandardMaterial)) continue;
+        m.userData._env = true;
+        if (m.roughness < 0.6) { m.envMap = envTex; m.envMapIntensity = m.metalness > 0.5 ? 0.9 : 0.7; m.needsUpdate = true; }
+      }
+    });
+  }
 
   // 4) wheels: gather the wheel parts at each corner so they can spin and steer
   const wheels = [];
