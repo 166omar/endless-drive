@@ -28,6 +28,7 @@ export const QUALITY = {
   low: { view: 250, pr: 1, density: 0.45 },
   medium: { view: 375, pr: 1.25, density: 0.7 },
   high: { view: 500, pr: 1.5, density: 1 },
+  // Ultra: full device resolution, capped by total pixels (about 4K) instead of a fixed ratio
+  ultra: { view: 700, pr: 4, maxPx: 3840 * 2160, density: 1.5 },
 };
-export const TRAFFIC_CAP = { low: 10, medium: 20, high: 30
-};
+export const TRAFFIC_CAP = { low: 10, medium: 20, high: 30, ultra: 30 };

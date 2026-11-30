@@ -26,9 +26,14 @@ let THEME = THEMES[save.map] || alpine;
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: save.quality !== 'low', powerPreference: 'high-performance' });
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2600);
+const ULTRA = save.quality === 'ultra';
+if (ULTRA) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; }
 function resize() {
   const q = QUALITY[save.quality];
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr));
+  let pr = Math.min(devicePixelRatio || 1, q.pr);
+  // Ultra: full device resolution, but never more than about 4K worth of pixels
+  if (q.maxPx) pr = Math.min(pr, Math.sqrt(q.maxPx / Math.max(1, innerWidth * innerHeight)));
+  renderer.setPixelRatio(pr);
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -45,23 +50,48 @@ const sun = new THREE.DirectionalLight(0xfff3dc, 2.0);
 sun.position.set(...THEME.sun);
 scene.add(hemi, sun, sun.target);
 // High graphics: the car casts a real shadow on the road
-const SHADOWS = save.quality === 'high';
+const SHADOWS = save.quality === 'high' || ULTRA;
+// Ultra: a bigger, sharper shadow map that covers nearby traffic as well as the player's car
+const SH_EXT = ULTRA ? 38 : 7;
+const SH_RES = ULTRA ? Math.min(4096, renderer.capabilities.maxTextureSize) : 1024;
 if (SHADOWS) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(SH_RES, SH_RES);
   const sc = sun.shadow.camera;
-  sc.left = -7; sc.right = 7; sc.top = 7; sc.bottom = -7; sc.near = 1; sc.far = 90;
+  sc.left = -SH_EXT; sc.right = SH_EXT; sc.top = SH_EXT; sc.bottom = -SH_EXT; sc.near = 1; sc.far = ULTRA ? 130 : 90;
   sc.updateProjectionMatrix();
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.bias = ULTRA ? -0.0002 : -0.0004;
+  sun.shadow.normalBias = ULTRA ? 0.05 : 0.03;
 }
-const sunDir = new THREE.Vector3(...THEME.sun).normalize();
+// Ultra: prefiltered sky for car reflections, built once from a procedural gradient dome with a bright sun
+const carEnv = ULTRA ? (() => {
+  const es = new THREE.Scene(), g = new THREE.SphereGeometry(50, 48, 24);
+  const top = new THREE.Color(THEME.sky.top), hor = new THREE.Color(THEME.sky.horizon), gnd = new THREE.Color(0x3a3d36), c = new THREE.Color();
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 50;
+    if (y >= 0) c.copy(hor).lerp(top, Math.pow(y, 0.5)).multiplyScalar(1.6);
+    else c.copy(hor).multiplyScalar(0.5).lerp(gnd, Math.min(1, -y * 3));
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+  const sd = new THREE.Mesh(new THREE.SphereGeometry(4, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 12.5, 10), toneMapped: false }));
+  sd.position.set(...THEME.sun).normalize().multiplyScalar(44);
+  es.add(sd);
+  const pm = new THREE.PMREMGenerator(renderer);
+  const rt = pm.fromScene(es, 0.02);
+  pm.dispose();
+  g.dispose();
+  return rt.texture;
+})() : null;
+const sunDir = new THREE.Vector3(...THEME.sun).normalize(), sunUp = new THREE.Vector3(0, 1, 0), sunR = new THREE.Vector3(), sunU = new THREE.Vector3();
 const castAll = (v) => { if (SHADOWS) v.traverse((o) => { if (o.isMesh && !o.userData.glass) o.castShadow = true; }); };
 // sky dome with a top-to-horizon gradient
 const sky = (() => {
-  const g = new THREE.SphereGeometry(1800, 20, 10);
+  const g = new THREE.SphereGeometry(1800, ULTRA ? 64 : 20, ULTRA ? 32 : 10);
   const top = new THREE.Color(THEME.sky.top), hor = new THREE.Color(THEME.sky.horizon), c = new THREE.Color();
   const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -220,7 +250,9 @@ function makeTrafficMesh(n) {
   const pool = CARS.filter((c) => ['hyper', 'super', 'rally', 'gt', 'drift'].includes(c.cat));
   const c = pool[(n * 7 + 3) % pool.length];
   const paint = n % 3 === 0 ? c.def.paint : PAINTS[(n * 5) % PAINTS.length];
-  return { mesh: new THREE.Mesh(buildTrafficGeometry(c.def, paint, c.id), trafficMaterial), length: c.def.L };
+  const mesh = new THREE.Mesh(buildTrafficGeometry(c.def, paint, c.id), trafficMaterial);
+  mesh.castShadow = ULTRA;
+  return { mesh, length: c.def.L };
 }
 let car = null; // physics state
 let def = carById(save.carId);
@@ -256,7 +288,7 @@ async function upgradeToModel() {
 }
 function setVisual() {
   if (visual) dropVisual(visual);
-  setCarQuality(save.quality);
+  setCarQuality(save.quality, carEnv);
   visual = buildCar(def.def, save.paint[def.id]);
   visual.rotation.order = 'YXZ';
   castAll(visual);
@@ -543,7 +575,20 @@ function stepDrive(dt) {
   }
   visual.userData.brakeMat.color.setHex(car.braking ? 0xff2a2a : 0x8a1010);
   blob.visible = !SHADOWS;
-  if (SHADOWS) { sun.position.set(lx + sunDir.x * 45, car.y + sunDir.y * 45, lz + sunDir.z * 45); sun.target.position.set(lx, car.y, lz); }
+  if (SHADOWS) {
+    let tx = lx, ty = car.y, tz = lz;
+    if (ULTRA) {
+      // snap the light's focus to whole shadow-map texels so shadows do not shimmer as the car moves
+      const tel = (SH_EXT * 2) / SH_RES;
+      sunR.crossVectors(sunUp, sunDir).normalize();
+      sunU.crossVectors(sunDir, sunR);
+      const a = Math.round((tx * sunR.x + ty * sunR.y + tz * sunR.z) / tel) * tel - (tx * sunR.x + ty * sunR.y + tz * sunR.z);
+      const b = Math.round((tx * sunU.x + ty * sunU.y + tz * sunU.z) / tel) * tel - (tx * sunU.x + ty * sunU.y + tz * sunU.z);
+      tx += sunR.x * a + sunU.x * b; ty += sunR.y * a + sunU.y * b; tz += sunR.z * a + sunU.z * b;
+    }
+    sun.position.set(tx + sunDir.x * 45, ty + sunDir.y * 45, tz + sunDir.z * 45);
+    sun.target.position.set(tx, ty, tz);
+  }
   blob.position.set(lx, car.y + 0.07, lz);
   blob.rotation.set(-Math.PI / 2 + car.pitch, car.yaw, 0);
 

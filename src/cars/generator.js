@@ -31,12 +31,14 @@ function profile(points, soft = 0) {
 }
 
 // ---- materials: glossy paint with a soft sky reflection -------------------------
-let paintMat = null, wheelMat = null, glassMat = null, quality = 'medium', lod = false;
+let paintMat = null, wheelMat = null, glassMat = null, quality = 'medium', lod = false, ultraEnv = null;
 // Low: simple shiny paint, solid glass. Medium: see-through glass with an interior.
 // High: metallic paint under a clear coat.
-export function setCarQuality(q) {
-  if (q === quality && paintMat) return;
+// Ultra passes a prefiltered (PMREM) sky texture for real reflections.
+export function setCarQuality(q, env) {
+  if (q === quality && paintMat && (env || null) === ultraEnv) return;
   quality = q;
+  ultraEnv = env || null;
   for (const m of [paintMat, wheelMat, glassMat]) m?.dispose();
   paintMat = wheelMat = glassMat = null;
 }
@@ -62,7 +64,13 @@ function materials() {
   const env = new THREE.CanvasTexture(cv);
   env.mapping = THREE.EquirectangularReflectionMapping;
   env.colorSpace = THREE.SRGBColorSpace;
-  if (quality === 'high') {
+  if (quality === 'ultra' && ultraEnv) {
+    paintMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.4, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.03, envMap: ultraEnv, envMapIntensity: 0.65 });
+    wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.35, envMap: ultraEnv, envMapIntensity: 0.9 });
+    glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0c1620, metalness: 0, roughness: 0.03, envMap: ultraEnv, envMapIntensity: 1.4, transparent: true, opacity: 0.55, depthWrite: false });
+    return;
+  }
+  if (quality === 'high' || quality === 'ultra') {
     paintMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06, envMap: env, envMapIntensity: 1.15 });
     wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.45, envMap: env, envMapIntensity: 0.8 });
   } else {
@@ -79,7 +87,7 @@ function wheelGeo(r, w, rimHex, style) {
   const key = r.toFixed(3) + '|' + w.toFixed(3) + '|' + rimHex + '|' + style + '|' + quality + '|' + lod;
   if (wheelCache.has(key)) return wheelCache.get(key);
   const g = new Geo();
-  const n = lod ? 10 : quality === 'low' ? 20 : 32, rim = rgb(rimHex), rimD = shade(rim, 0.55);
+  const n = lod ? 10 : quality === 'low' ? 20 : quality === 'ultra' ? 56 : 32, rim = rgb(rimHex), rimD = shade(rim, 0.55);
   const xo = w / 2, xi = -w / 2, xs = xo - 0.03, rs = r - 0.028, rr = r * 0.7, xb = xo - 0.085;
   const Q = (x, rad, a) => [x, rad * Math.cos(a), rad * Math.sin(a)];
   for (let i = 0; i < n; i++) {
@@ -153,7 +161,7 @@ export function buildCar(def, paintHex) {
     keep.push(f);
   }
   fs = keep;
-  const step = soft > 0 ? (lod ? 0.1 : quality === 'low' ? 0.045 : 0.022) : 0.2;
+  const step = soft > 0 ? (lod ? 0.1 : quality === 'low' ? 0.045 : quality === 'ultra' ? 0.014 : 0.022) : 0.2;
   const dense = [];
   for (let i = 0; i < fs.length; i++) {
     dense.push(fs[i]);
@@ -283,7 +291,7 @@ export function buildCar(def, paintHex) {
   const arch = (zc, r, ar, side) => {
     const f = (zF - zc) / L;
     const ax = side * (wAt(f) + 0.014), bot = bottom(f) + 0.02;
-    const n = lod ? 10 : quality === 'low' ? 16 : 30, c = [ax, Math.max(r, bot), zc];
+    const n = lod ? 10 : quality === 'low' ? 16 : quality === 'ultra' ? 52 : 30, c = [ax, Math.max(r, bot), zc];
     const flare = d.flare != null ? rgb(d.flare) : paint;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
