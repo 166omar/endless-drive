@@ -1,20 +1,24 @@
 import * as THREE from 'three';
-import { save, persist, QUALITY } from './save.js';
+import { save, persist, QUALITY, TRAFFIC_CAP } from './save.js';
 import { EndlessWorld } from './world/endless.js';
 import alpine from './world/themes/alpine.js';
+import highway from './world/themes/highway.js';
+import { Traffic, trafficMaterial } from './world/traffic.js';
 import { CARS, CATEGORIES, carById } from './cars/index.js';
-import { buildCar, disposeCar, setCarQuality } from './cars/generator.js';
+import { buildCar, disposeCar, setCarQuality, buildTrafficGeometry } from './cars/generator.js';
 import { modelManifest, loadCarModel, disposeModel } from './cars/models.js';
-import { makeCar, placeOnRoad, stepCar, autoInput } from './physics.js';
+import { makeCar, placeOnRoad, stepCar, autoInput, tune } from './physics.js';
 import { initInput, readInput } from './input.js';
-import { startEngine, stopEngine, updateEngine, setMuted, ENGINES } from './audio.js';
+import { startEngine, stopEngine, updateEngine, setMuted, setSkid, ENGINES } from './audio.js';
 import { clamp, Geo, mulberry32 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 if (params.get('q') && QUALITY[params.get('q')]) save.quality = params.get('q');
 if (params.get('car')) save.carId = params.get('car');
-const THEME = alpine;
+const THEMES = { alpine, highway };
+if (params.get('map') && THEMES[params.get('map')]) save.map = params.get('map');
+let THEME = THEMES[save.map] || alpine;
 
 // ---------- renderer ----------
 const canvas = $('view');
@@ -107,6 +111,45 @@ const blob = (() => {
   return m;
 })();
 scene.add(blob);
+// tyre smoke: a small pool of soft puffs reused over and over
+const smoke = (() => {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 32;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,.9)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(cv), pool = [];
+  for (let i = 0; i < 22; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }));
+    s.visible = false;
+    scene.add(s);
+    pool.push(s);
+  }
+  let k = 0, acc = 0;
+  return {
+    step(dt, on, x0, y0, z0) {
+      acc += dt;
+      if (on && acc > 0.035) {
+        acc = 0;
+        const s = pool[k++ % pool.length];
+        s.position.set(x0 + (Math.random() - 0.5) * 1.5, y0 + 0.3, z0 + (Math.random() - 0.5) * 1.5);
+        s.userData.life = 1;
+        s.visible = true;
+      }
+      for (const s of pool) {
+        if (!s.visible) continue;
+        s.userData.life -= dt * 1.1;
+        if (s.userData.life <= 0) { s.visible = false; continue; }
+        s.material.opacity = s.userData.life * 0.42;
+        s.scale.setScalar(1.2 + (1 - s.userData.life) * 4.5);
+        s.position.y += dt * 1.2;
+      }
+    },
+    clear() { for (const s of pool) s.visible = false; },
+  };
+})();
 
 // ---------- showroom scene (menus) ----------
 const garage = new THREE.Scene();
@@ -128,6 +171,23 @@ let gAngle = 0.7, gDrag = null, gSpin = true;
 // ---------- state ----------
 let state = 'loading';
 let world = null, worldKey = '';
+let traffic = null, trafficFresh = false;
+const startLat = () => world.road.lanes[world.road.lanesPerSide - 1].lat; // outer left lane
+const trafficCount = () => Math.min(save.traffic | 0, TRAFFIC_CAP[save.quality]);
+function applyTune() {
+  tune.steer = save.tune.steer;
+  tune.grip = save.tune.grip;
+  tune.brake = save.tune.brake;
+  tune.drift = save.drift === 'on';
+  $('hDrift').classList.toggle('on', tune.drift);
+}
+// traffic uses the game's own cars (no ordinary cars), in low detail
+function makeTrafficMesh(n) {
+  const pool = CARS.filter((c) => ['hyper', 'super', 'rally', 'gt', 'drift'].includes(c.cat));
+  const c = pool[(n * 7 + 3) % pool.length];
+  const paint = n % 3 === 0 ? c.def.paint : PAINTS[(n * 5) % PAINTS.length];
+  return { mesh: new THREE.Mesh(buildTrafficGeometry(c.def, paint, c.id), trafficMaterial), length: c.def.L };
+}
 let car = null; // physics state
 let def = carById(save.carId);
 let visual = null;
@@ -207,6 +267,7 @@ function toMenu() {
   renderCredits();
   $('mCarName').textContent = def.name;
   $('mMap').textContent = THEME.name;
+  $('mMapName').textContent = THEME.name;
   const b = save.best;
   $('mBest').textContent = b.dist > 0 ? 'Longest drive ' + distText(b.dist) + ' · Fastest ' + Math.round(b.top * speedUnit()) + ' ' + unitName() : 'Road code ' + save.seed;
   show('menu');
@@ -316,7 +377,7 @@ function pickCar(id) {
 // ---------- driving ----------
 function savePos() {
   if (!car) return;
-  save.pos = { seed: save.seed, i: car.loc.i };
+  save.pos = { seed: save.seed, map: THEME.id, i: car.loc.i };
   if (car.dist > save.best.dist) save.best.dist = car.dist;
   if (car.top > save.best.top) save.best.top = car.top;
   persist();
@@ -327,21 +388,29 @@ function startDrive() {
   setTimeout(() => {
     const q = QUALITY[save.quality];
     const key = THEME.id + '|' + save.seed + '|' + save.quality;
-    let startI = params.get('s') ? Math.round(+params.get('s') / 4) : save.pos && save.pos.seed === save.seed ? save.pos.i : 0;
+    let startI = params.get('s') ? Math.round(+params.get('s') / 4) : save.pos && save.pos.seed === save.seed && (save.pos.map || 'alpine') === THEME.id ? save.pos.i : 0;
     if (!world || worldKey !== key) {
       if (world) world.dispose();
       world = new EndlessWorld(scene, THEME, save.seed, q);
       worldKey = key;
       scene.fog.near = q.view * 0.42;
       scene.fog.far = q.view * 0.98;
+      scene.fog.color.setHex(THEME.sky.fog);
+      scene.background.setHex(THEME.sky.fog);
       car = null;
+      if (traffic) traffic.dispose();
+      traffic = new Traffic(scene, world.road, makeTrafficMesh, save.seed);
     }
     if (!car) {
       car = makeCar(def.spec, visual);
-      placeOnRoad(car, world.road, startI, world.road.hw / 2);
+      placeOnRoad(car, world.road, startI, startLat());
     } else { car.spec = def.spec; car.visual = visual; }
     world.rebase(Math.round(car.x), Math.round(car.z));
     world.prime(car.x, car.z, car.hint);
+    traffic.setCount(trafficCount());
+    trafficFresh = traffic.cars.length === 0;
+    smoke.clear();
+    applyTune();
     scene.add(visual);
     camYaw = car.yaw;
     snapCam = true;
@@ -360,6 +429,7 @@ function pause() {
   state = 'paused';
   savePos();
   updateEngine(0, 0, 0);
+  setSkid(0);
   setMuted(true);
   $('pause').classList.add('on');
 }
@@ -381,7 +451,9 @@ function stepDrive(dt) {
     camera.position.x -= nx - o.x;
     camera.position.z -= nz - o.z;
     world.rebase(nx, nz);
+    smoke.clear();
   }
+  if (traffic) { traffic.update(dt, car, QUALITY[save.quality].view, world.origin, trafficFresh); trafficFresh = false; }
   // car visual
   const lx = car.x - o.x, lz = car.z - o.z;
   visual.position.set(lx, car.y + 0.03, lz);
@@ -395,6 +467,11 @@ function stepDrive(dt) {
   if (SHADOWS) { sun.position.set(lx + sunDir.x * 45, car.y + sunDir.y * 45, lz + sunDir.z * 45); sun.target.position.set(lx, car.y, lz); }
   blob.position.set(lx, car.y + 0.07, lz);
   blob.rotation.set(-Math.PI / 2 + car.pitch, car.yaw, 0);
+
+  // tyre smoke and squeal while sliding
+  const slide = Math.abs(car.vLat), moving = Math.abs(car.v) > 6;
+  smoke.step(dt, moving && slide > 2.4, lx - Math.sin(car.yaw) * 1.4, car.y, lz - Math.cos(car.yaw) * 1.4);
+  setSkid(moving ? Math.max(0, slide - 1.2) : 0);
 
   // camera
   const sf = clamp(Math.abs(car.v) / 110, 0, 1);
@@ -503,7 +580,38 @@ function closeSettings() {
   } else toMenu();
 }
 
+// ---------- map picker ----------
+function openMaps() {
+  $('mapList').replaceChildren(...Object.values(THEMES).map((t) => {
+    const b = document.createElement('button');
+    b.className = 'btn mapbtn' + (t === THEME ? ' on' : '');
+    const n = document.createElement('span'), d = document.createElement('small');
+    n.textContent = t.name;
+    d.textContent = t.blurb || '';
+    b.append(n, d);
+    b.onclick = () => { THEME = t; save.map = t.id; persist(); openMaps(); $('mMap').textContent = t.name; $('mMapName').textContent = t.name; };
+    return b;
+  }));
+  $('maps').classList.add('on');
+}
+function slider(id, get, set, text) {
+  const el = $(id), out = $(id + 'V');
+  const show = () => { out.textContent = text(+el.value); };
+  el.value = get();
+  show();
+  el.oninput = () => { set(+el.value); persist(); show(); applyTune(); if (traffic) traffic.setCount(trafficCount()); };
+}
+
 function boot() {
+  $('mMapBtn').onclick = openMaps;
+  $('mapDone').onclick = () => $('maps').classList.remove('on');
+  slider('sTraffic', () => save.traffic, (v) => { save.traffic = v; }, (v) => (v > TRAFFIC_CAP[save.quality] ? TRAFFIC_CAP[save.quality] + ' max' : v === 0 ? 'None' : v + ' cars'));
+  slider('sSteer', () => Math.round(save.tune.steer * 100), (v) => { save.tune.steer = v / 100; }, (v) => v + '%');
+  slider('sGrip', () => Math.round(save.tune.grip * 100), (v) => { save.tune.grip = v / 100; }, (v) => v + '%');
+  slider('sBrake', () => Math.round(save.tune.brake * 100), (v) => { save.tune.brake = v / 100; }, (v) => v + '%');
+  seg('sDrift', 'drift', applyTune);
+  $('hDrift').onclick = () => { save.drift = save.drift === 'on' ? 'off' : 'on'; persist(); applyTune(); seg('sDrift', 'drift', applyTune); toast(tune.drift ? 'Drift mode on' : 'Drift mode off'); };
+  applyTune();
   seg('sQuality', 'quality');
   seg('sSound', 'sound');
   seg('sUnits', 'units');
@@ -517,14 +625,14 @@ function boot() {
   $('hPause').onclick = pause;
   $('hCam').onclick = nextCam;
   $('pResume').onclick = resume;
-  $('pReset').onclick = () => { placeOnRoad(car, world.road, car.loc.i, world.road.hw / 2); snapCam = true; camYaw = car.yaw; resume(); };
+  $('pReset').onclick = () => { placeOnRoad(car, world.road, car.loc.i, startLat()); snapCam = true; camYaw = car.yaw; resume(); };
   $('pCars').onclick = () => toCars('pause');
   $('pSettings').onclick = () => openSettings('pause');
   $('pMenu').onclick = toMenu;
   initInput((code) => {
     if (code === 'Escape' || code === 'KeyP') { if (state === 'drive') pause(); else if (state === 'paused' && !$('settings').classList.contains('on')) resume(); }
     if (code === 'KeyC' && state === 'drive') nextCam();
-    if (code === 'KeyR' && state === 'drive') { placeOnRoad(car, world.road, car.loc.i, world.road.hw / 2); snapCam = true; camYaw = car.yaw; }
+    if (code === 'KeyR' && state === 'drive') { placeOnRoad(car, world.road, car.loc.i, startLat()); snapCam = true; camYaw = car.yaw; }
   });
   // drag to turn the car in the showroom
   canvas.addEventListener('pointerdown', (e) => { if (state === 'menu' || state === 'cars') { gDrag = { x: e.clientX, a: gAngle }; gSpin = false; } });
@@ -589,7 +697,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,

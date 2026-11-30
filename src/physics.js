@@ -3,6 +3,9 @@
 // scrub speed and turn the car back along the road.
 import { clamp } from './util.js';
 
+// Player handling settings (1 = the car's own value). Changed from the Settings screen.
+export const tune = { steer: 1, grip: 1, brake: 1, drift: false };
+
 export function makeCar(spec, visual) {
   return {
     spec, visual,
@@ -43,7 +46,7 @@ export function stepCar(c, inp, dt, road) {
   if (inp.throttle > 0 && v > -0.5) a += inp.throttle * Math.min(sp.aMax, sp.pw / Math.max(av, 3));
   else if (av > 0.2) a -= dir * (0.5 + 0.01 * av);
   if (inp.brake > 0) {
-    if (v > 0.6) a -= inp.brake * (sp.brake + sp.dfK * v * v * 0.5);
+    if (v > 0.6) a -= inp.brake * (sp.brake * tune.brake + sp.dfK * v * v * 0.5);
     else if (inp.throttle === 0) a -= inp.brake * 4.5; // reverse
   }
   if (inp.handbrake && av > 0.3) a -= dir * 5.5;
@@ -55,16 +58,18 @@ export function stepCar(c, inp, dt, road) {
   if (inp.throttle === 0 && inp.brake === 0 && Math.abs(c.v) < 0.25 && Math.abs(loc.slope) < 0.06) c.v = 0;
 
   // --- steering
-  const steerMax = sp.maxSteer / (1 + av * sp.steerFall);
+  const steerMax = (sp.maxSteer * tune.steer) / (1 + av * sp.steerFall * (tune.drift ? 0.6 : 1));
   const target = inp.steer * steerMax;
-  c.steer += (target - c.steer) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.steer) ? 7 : 11));
+  c.steer += (target - c.steer) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.steer) ? 7 * tune.steer : 11));
   const yawWant = (c.v * Math.tan(c.steer)) / sp.wb;
-  const aLat = (sp.grip + sp.dfK * v * v) * surf * (inp.handbrake ? 0.8 : 1);
+  // drift mode: the rear lets go when you turn in hard, and throttle keeps it sliding
+  const drifting = tune.drift && av > 7 && (Math.abs(inp.steer) > 0.25 || Math.abs(c.vLat) > 1.2);
+  const aLat = (sp.grip * tune.grip * (tune.drift ? 0.86 : 1) + sp.dfK * v * v) * surf * (inp.handbrake ? 0.8 : 1);
   const yawMax = aLat / Math.max(av, 5);
-  const yawRate = clamp(yawWant, -yawMax, yawMax) * (inp.handbrake ? 1.35 : 1);
+  const yawRate = clamp(yawWant, -yawMax, yawMax) * (inp.handbrake ? 1.35 : drifting ? 1.5 : 1);
   c.yaw += yawRate * dt;
   // slide outward when turning hard; more with the handbrake
-  const slideGain = inp.handbrake ? 0.34 : 0.05, hold = inp.handbrake ? 1.6 : 6.5 * surf;
+  const slideGain = inp.handbrake ? 0.34 : drifting ? 0.5 + inp.throttle * 0.45 : 0.05, hold = inp.handbrake ? 1.6 : drifting ? 1.0 : 6.5 * surf;
   c.vLat += (-yawRate * av * slideGain - c.vLat * hold) * dt;
   c.slip = Math.abs(c.vLat) + Math.max(0, Math.abs(yawWant) - yawMax) * av * 0.6;
 

@@ -31,6 +31,8 @@ const theme = {
     modBase: 0.3,
     modLen: 2300,
   },
+  blurb: 'Tight mountain bends',
+  traffic: { base: 20, spread: 0 },
   roadColors: { asphalt: 0x3b3e44, line: 0xe9e9e4, centre: 0xe8c33a, shoulder: 0x8a8576, rail: 0xb9bec4, post: 0x6c7076 },
   sky: { top: 0x3a7fd0, horizon: 0xbcd6ec, fog: 0xb4cfe6 },
   sun: [0.45, 0.8, 0.35],

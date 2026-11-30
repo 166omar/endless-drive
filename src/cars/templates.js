@@ -56,6 +56,13 @@ export const TEMPLATES = {
     noseH: 0.68, hood: 0.86, cowlF: 0.32, cowlH: 0.98, roofF: 0.43, roofR: 0.68, deckF: 0.82, deckH: 1.02, tailH: 1.0, noseW: 0.86, tailW: 0.92, cab: 0.74, waist: 0.96,
     quarter: true, soft: 0.5, lights: 'tall', tail: 'block', exhaust: 'centre', wing: 'gt', wingH: 1.36, wingW: 0.92, mudflaps: true, roofVent: true, rim: 'gold', grille: 0.5,
   },
+  // Japanese sports coupe: front engine, rear drive, upright cabin
+  jdm: {
+    ...base, L: 4.5, W: 1.78, H: 1.33, wb: 2.6, fo: 0.9, wr: 0.325, tw: 0.25, ride: 0.12, noseLift: 0.07, tailLift: 0.16,
+    noseH: 0.6, hood: 0.8, cowlF: 0.37, cowlH: 0.94, roofF: 0.48, roofR: 0.67, deckF: 0.86, deckH: 0.97, tailH: 0.92, noseW: 0.86, tailW: 0.9,
+    cab: 0.74, waist: 0.96, quarter: true, soft: 0.5, lights: 'tall', tail: 'round4', exhaust: 'dual', wing: 'gt', wingH: 1.28, wingW: 0.88,
+    rim: 'white', rimStyle: 'six', grille: 0.42, grilleW: 0.66, doors: 2, plate: true,
+  },
   // Le Mans style prototype: very low, narrow cabin bubble, tall wheel pontoons
   lmp: {
     ...base, L: 4.65, W: 1.9, H: 1.05, wb: 2.95, fo: 0.95, ride: 0.06, wr: 0.34, wrR: 0.35, tw: 0.31, twR: 0.34,

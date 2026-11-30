@@ -45,4 +45,10 @@ export const NAMES = {
   f03: ['1990s', 'Grand Prix 1991'],
   f04: ['2000s', 'Grand Prix 2004'],
   f05: ['2020s', 'Grand Prix 2023'],
+  d01: ['Nissan', 'Skyline GT-R R34'],
+  d02: ['Mazda', 'RX-7 FD'],
+  d03: ['Toyota', 'Supra A80'],
+  d04: ['Nissan', 'Silvia S15'],
+  d05: ['Toyota', 'AE86 Trueno'],
+  d06: ['Nissan', '350Z'],
 };

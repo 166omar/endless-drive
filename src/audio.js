@@ -12,6 +12,9 @@ const banks = (n, gap) => [even(n / 2), even(n / 2, gap ?? 1 / n)];
 export const ENGINES = {
   i3t: { name: 'Inline 3 turbo', fire: [even(3)], idle: 1100, red: 8500, kc: 9, f: [[240, 7], [900, 4]], turbo: 0.8, rasp: 0.7 },
   i4t: { name: 'Inline 4 turbo', fire: [even(4)], idle: 1000, red: 7500, kc: 10, f: [[260, 6], [1100, 4]], turbo: 0.8, rasp: 0.6 },
+  i4: { name: 'Inline 4', fire: [even(4)], idle: 950, red: 7800, kc: 13, f: [[300, 6], [1300, 5]], turbo: 0, rasp: 0.7 },
+  i6t: { name: 'Inline 6 turbo', fire: [even(6)], idle: 950, red: 8000, kc: 11, f: [[280, 6], [1200, 5]], turbo: 0.9, rasp: 0.65 },
+  r2t: { name: 'Twin-rotor rotary turbo', fire: [even(4)], idle: 1100, red: 9000, kc: 18, f: [[380, 6], [1800, 7]], turbo: 0.8, rasp: 0.9 },
   i5t: { name: 'Inline 5 turbo', fire: [even(5)], idle: 1000, red: 8000, kc: 11, f: [[300, 7], [1250, 5]], turbo: 0.9, rasp: 0.7 },
   flat4t: { name: 'Flat 4 turbo', fire: [[0, 0.5], [0.31, 0.81]], w: [1, 0.62], idle: 900, red: 7500, kc: 7, f: [[170, 9], [700, 3]], turbo: 0.7, rasp: 0.5 },
   v4t: { name: 'V4 turbo', fire: [[0, 0.5], [0.125, 0.625]], idle: 2000, red: 9000, kc: 10, f: [[280, 6], [1300, 4]], turbo: 0.9, rasp: 0.6 },
@@ -208,11 +211,33 @@ export function startEngine(key) {
   }
 }
 
+// tyre squeal when the car slides (level = how hard it is sliding)
+let skid = null;
+export function setSkid(level) {
+  if (!ctx || !startEngine.noise) return;
+  if (!skid) {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = startEngine.noise;
+    src.loop = true;
+    f.type = 'bandpass';
+    f.frequency.value = 1500;
+    f.Q.value = 5;
+    g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.start();
+    skid = { gain: g, filter: f };
+  }
+  const t = ctx.currentTime;
+  skid.gain.gain.setTargetAtTime(muted ? 0 : Math.min(0.07, level * 0.022), t, 0.07);
+  skid.filter.frequency.setTargetAtTime(1300 + Math.min(level, 6) * 130, t, 0.1);
+}
+
 export function stopEngine() {
   if (!engine) return;
   try { engine.stop(); } catch (e) { /* already stopped */ }
   engine = null;
   if (wind && ctx) wind.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+  if (skid && ctx) skid.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
 }
 
 export function updateEngine(rpm, throttle, speedFrac) {

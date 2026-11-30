@@ -31,7 +31,7 @@ function profile(points, soft = 0) {
 }
 
 // ---- materials: glossy paint with a soft sky reflection -------------------------
-let paintMat = null, wheelMat = null, glassMat = null, quality = 'medium';
+let paintMat = null, wheelMat = null, glassMat = null, quality = 'medium', lod = false;
 // Low: simple shiny paint, solid glass. Medium: see-through glass with an interior.
 // High: metallic paint under a clear coat.
 export function setCarQuality(q) {
@@ -76,10 +76,10 @@ function materials() {
 // ---- wheels ---------------------------------------------------------------------
 const wheelCache = new Map();
 function wheelGeo(r, w, rimHex, style) {
-  const key = r.toFixed(3) + '|' + w.toFixed(3) + '|' + rimHex + '|' + style + '|' + quality;
+  const key = r.toFixed(3) + '|' + w.toFixed(3) + '|' + rimHex + '|' + style + '|' + quality + '|' + lod;
   if (wheelCache.has(key)) return wheelCache.get(key);
   const g = new Geo();
-  const n = quality === 'low' ? 20 : 32, rim = rgb(rimHex), rimD = shade(rim, 0.55);
+  const n = lod ? 10 : quality === 'low' ? 20 : 32, rim = rgb(rimHex), rimD = shade(rim, 0.55);
   const xo = w / 2, xi = -w / 2, xs = xo - 0.03, rs = r - 0.028, rr = r * 0.7, xb = xo - 0.085;
   const Q = (x, rad, a) => [x, rad * Math.cos(a), rad * Math.sin(a)];
   for (let i = 0; i < n; i++) {
@@ -153,7 +153,7 @@ export function buildCar(def, paintHex) {
     keep.push(f);
   }
   fs = keep;
-  const step = soft > 0 ? (quality === 'low' ? 0.045 : 0.022) : 0.2;
+  const step = soft > 0 ? (lod ? 0.1 : quality === 'low' ? 0.045 : 0.022) : 0.2;
   const dense = [];
   for (let i = 0; i < fs.length; i++) {
     dense.push(fs[i]);
@@ -239,7 +239,7 @@ export function buildCar(def, paintHex) {
       if (k === 8) col = DARK;
       for (const q of [2 * k, 2 * k + 1]) quadBoth(col === GLASS ? gl : g, A[q], A[q + 1], B[q + 1], B[q], col);
       // headlining under the roof so the sky does not show through it
-      if (cabin && !F1 && !screen && !rear && k <= 2 && col !== GLASS && quality !== 'low') {
+      if (cabin && !F1 && !screen && !rear && k <= 2 && col !== GLASS && quality !== 'low' && !lod) {
         const dn = (q) => [q[0], q[1] - 0.025, q[2]];
         for (const q of [2 * k, 2 * k + 1]) quadBoth(x, dn(B[q]), dn(B[q + 1]), dn(A[q + 1]), dn(A[q]), DARK);
       }
@@ -282,7 +282,7 @@ export function buildCar(def, paintHex) {
   const arch = (zc, r, ar, side) => {
     const f = (zF - zc) / L;
     const ax = side * (wAt(f) + 0.014), bot = bottom(f) + 0.02;
-    const n = quality === 'low' ? 16 : 30, c = [ax, Math.max(r, bot), zc];
+    const n = lod ? 10 : quality === 'low' ? 16 : 30, c = [ax, Math.max(r, bot), zc];
     const flare = d.flare != null ? rgb(d.flare) : paint;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
@@ -357,7 +357,7 @@ export function buildCar(def, paintHex) {
   if (!d.noWipers) both((s) => { const R = ring(d.cowlF + 0.012); x.box(s * R[2][0] * 0.55, R[1][1] + 0.022, R[1][2] - 0.02, R[2][0] * 0.75, 0.012, 0.02, DARK, s * 0.12); });
 
   // ---- interior, seen through the glass ----------------------------------------------
-  if (quality !== 'low') {
+  if (quality !== 'low' && !lod) {
     const SEAT = d.seat != null ? rgb(d.seat) : rgb(0x2a2420), TUB = rgb(0x0c0d0f), DASH = rgb(0x17191c);
     const f0 = d.cowlF + 0.015, f1 = Math.min(d.deckF - 0.02, d.roofR + (d.quarter ? 0.2 : 0.07));
     const fm = (d.roofF + Math.min(d.roofR, f1)) / 2;
@@ -536,6 +536,44 @@ export function buildCar(def, paintHex) {
 
   group.userData = { extraGeos, wheels, brakeMat, body, half: W / 2, wb, length: L, zFront: zF, zRear: zT, height: H, tris: merged.attributes.position.count / 3 };
   return group;
+}
+
+// One low-detail mesh per car (body, glass, lights and wheels baked together) for traffic.
+const trafficCache = new Map();
+export function buildTrafficGeometry(def, paintHex, id) {
+  const key = id + '|' + paintHex;
+  if (trafficCache.has(key)) return trafficCache.get(key);
+  let grp;
+  lod = true;
+  try { grp = buildCar(def, paintHex); } finally { lod = false; }
+  grp.updateMatrixWorld(true);
+  const parts = [];
+  let total = 0;
+  grp.traverse((o) => {
+    if (!o.isMesh) return;
+    const g2 = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    const red = o.material === grp.userData.brakeMat;
+    parts.push([g2, red]);
+    total += g2.attributes.position.count;
+  });
+  const P = new Float32Array(total * 3), N = new Float32Array(total * 3), C = new Float32Array(total * 3);
+  let off = 0;
+  for (const [g2, red] of parts) {
+    P.set(g2.attributes.position.array, off);
+    N.set(g2.attributes.normal.array, off);
+    if (red) for (let i = 0; i < g2.attributes.position.count; i++) C.set([0.5, 0.04, 0.04], off + i * 3);
+    else C.set(g2.attributes.color.array, off);
+    off += g2.attributes.position.count * 3;
+    g2.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  geo.computeBoundingSphere();
+  disposeCar(grp);
+  trafficCache.set(key, geo);
+  return geo;
 }
 
 export function disposeCar(group) {

@@ -95,6 +95,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #hud .rev u{display:block;height:100%;width:0;background:var(--accent)}
 #hud .trip{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:13px;text-shadow:0 1px 5px rgba(0,0,0,.6);font-variant-numeric:tabular-nums;white-space:nowrap}
 #hud .top{position:absolute;left:max(14px,env(safe-area-inset-left));top:10px;display:flex;gap:8px}
+.rng{display:flex;align-items:center;gap:8px;flex:none}
+.rng input{width:140px;accent-color:var(--accent);touch-action:auto}
+.rng b{min-width:52px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+#hud .ic.wide{width:auto;padding:0 12px}
+#hud .ic.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.mapbtn{justify-content:space-between}
+.mapbtn small{color:var(--dim);font-weight:500;font-size:12px}
+.mapbtn.on{border-color:var(--accent);background:rgba(255,176,32,.12)}
 #hud .ic{width:44px;height:44px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--line);font-size:13px;font-weight:700}
 .pad{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));display:none;gap:12px;align-items:flex-end}
 body.touch .pad{display:flex}
@@ -128,6 +136,7 @@ body.touch #hint{display:none}
   <div class="col">
     <button class="btn primary" id="mDrive">Drive</button>
     <button class="btn" id="mCars">Cars <small id="mCarName"></small></button>
+    <button class="btn" id="mMapBtn">Map <small id="mMapName"></small></button>
     <button class="btn" id="mSettings">Settings</button>
     <button class="btn" id="mInstall" hidden>Install on this phone</button>
   </div>
@@ -147,7 +156,7 @@ body.touch #hint{display:none}
 </div>
 
 <div id="hud" class="screen">
-  <div class="top"><button class="ic" id="hPause" aria-label="Pause">II</button><button class="ic" id="hCam" aria-label="Change camera">CAM</button></div>
+  <div class="top"><button class="ic" id="hPause" aria-label="Pause">II</button><button class="ic" id="hCam" aria-label="Change camera">CAM</button><button class="ic wide" id="hDrift" aria-label="Drift mode">DRIFT</button></div>
   <div class="trip" id="hTrip"></div>
   <div class="speed"><span class="gear" id="hGear">1</span><b id="hSpeed">0</b><i id="hUnit">km/h</i><div class="rev"><u id="hRev"></u></div></div>
   <div class="pad l">
@@ -175,10 +184,17 @@ body.touch #hint{display:none}
   <div class="row"><label>Graphics<small>Low for older phones. High adds shadows and deep paint.</small></label><div class="seg" id="sQuality"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
   <div class="row"><label>Sound</label><div class="seg" id="sSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
   <div class="row"><label>Speed</label><div class="seg" id="sUnits"><button data-v="kmh">km/h</button><button data-v="mph">mph</button></div></div>
+  <div class="row"><label>Traffic<small>How many cars share the road</small></label><span class="rng"><input type="range" id="sTraffic" min="0" max="30" step="1"><b id="sTrafficV"></b></span></div>
+  <div class="row"><label>Steering angle<small>How sharply the wheels turn</small></label><span class="rng"><input type="range" id="sSteer" min="50" max="160" step="5"><b id="sSteerV"></b></span></div>
+  <div class="row"><label>Grip<small>How hard the tyres hold in corners</small></label><span class="rng"><input type="range" id="sGrip" min="50" max="160" step="5"><b id="sGripV"></b></span></div>
+  <div class="row"><label>Brakes<small>How hard the car stops</small></label><span class="rng"><input type="range" id="sBrake" min="50" max="160" step="5"><b id="sBrakeV"></b></span></div>
+  <div class="row"><label>Drift mode<small>Loosens the rear so the car slides</small></label><div class="seg" id="sDrift"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
   <div class="row"><label>Road code<small>The same code always gives the same road</small></label><input type="number" id="sSeed" min="1" max="999999" inputmode="numeric"></div>
   <div class="row" id="credits" hidden><label>3D model credits<small id="creditList"></small></label></div>
   <div class="foot"><button class="btn" id="sRandom">New random road</button><button class="btn primary" id="sDone">Done</button></div>
 </div></div>
+
+<div id="maps" class="sheet"><div class="box"><h3>Choose a map</h3><div class="stack" id="mapList"></div><div class="foot"><button class="btn primary" id="mapDone">Done</button></div></div></div>
 
 <div id="rotate">Turn your phone sideways to drive.</div>
 <div id="update"><span>A new version is ready.</span><button class="btn primary" id="updYes">Update</button><button class="btn" id="updNo">Later</button></div>

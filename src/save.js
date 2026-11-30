@@ -3,6 +3,7 @@ const KEY = 'endlessDrive1';
 const DEFAULTS = {
   quality: 'medium', sound: 'on', units: 'kmh', seed: 2026, carId: 'h01',
   paint: {}, favs: [], pos: null, best: { top: 0, dist: 0 }, cam: 0,
+  map: 'alpine', traffic: 8, drift: 'off', tune: { steer: 1, grip: 1, brake: 1 },
 };
 export const save = { ...DEFAULTS };
 try {
@@ -10,6 +11,7 @@ try {
   if (raw && typeof raw === 'object') Object.assign(save, raw);
   save.best = { ...DEFAULTS.best, ...(save.best || {}) };
   save.paint = save.paint || {};
+  save.tune = { ...DEFAULTS.tune, ...(save.tune || {}) };
   save.favs = Array.isArray(save.favs) ? save.favs : [];
 } catch (e) { /* first run or storage blocked */ }
 
@@ -25,4 +27,6 @@ export const QUALITY = {
   low: { view: 250, pr: 1, density: 0.45 },
   medium: { view: 375, pr: 1.25, density: 0.7 },
   high: { view: 500, pr: 1.5, density: 1 },
+};
+export const TRAFFIC_CAP = { low: 10, medium: 20, high: 30
 };

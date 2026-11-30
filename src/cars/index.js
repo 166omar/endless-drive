@@ -5,6 +5,7 @@ import rally from './data/rally.js';
 import gt from './data/gt.js';
 import racing from './data/racing.js';
 import formula from './data/formula.js';
+import drift from './data/drift.js';
 import { NAMES } from './names.js';
 import { resolve } from './templates.js';
 
@@ -15,6 +16,7 @@ export const CATEGORIES = [
   { id: 'gt', name: 'GT', rows: gt },
   { id: 'racing', name: 'Racing', rows: racing },
   { id: 'formula', name: 'Formula', rows: formula },
+  { id: 'drift', name: 'Drift', rows: drift },
 ];
 
 // Which engine each car really has (keys are defined in src/audio.js).
@@ -25,6 +27,7 @@ const ENGINE = {
   g01: 'flat6', g02: 'v8ft', g03: 'v8', g04: 'v8t', g05: 'v8f',
   c01: 'v4t', c02: 'v6t', c03: 'v6d', c04: 'r4', c05: 'flat6t',
   f01: 'f8', f02: 'f12', f03: 'f12', f04: 'f10', f05: 'f6',
+  d01: 'i6t', d02: 'r2t', d03: 'i6t', d04: 'i4t', d05: 'i4', d06: 'v6',
 };
 
 // Turn real-world figures into the numbers the driving model uses.
@@ -49,7 +52,7 @@ export function specFrom(row, def) {
   }
   const g = row.g ?? 1.2;
   return {
-    topSpeed: vt, pw, cd, aMax: hi, half: def.W / 2, wb: def.wb,
+    topSpeed: vt, pw, cd, aMax: hi, half: def.W / 2, wb: def.wb, len: def.L,
     grip: g * 9.81, dfK: (row.df ?? 1) * 0.00032,
     brake: 9.5 + g * 4.5,
     maxSteer: row.steer ?? 0.52, steerFall: 0.055,

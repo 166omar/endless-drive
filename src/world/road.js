@@ -13,6 +13,13 @@ export class Road {
     this.seed = seed;
     this.hw = theme.road.hw;
     this.barrier = this.hw + 1.0;
+    // lanes: positive side = left of travel (same direction as the player), negative = oncoming
+    const n = theme.road.lanes || 1;
+    this.lanesPerSide = n;
+    this.laneWidth = (2 * this.hw - 0.5) / (2 * n);
+    this.lanes = [];
+    for (let k = 0; k < n; k++) this.lanes.push({ lat: this.laneWidth * (k + 0.5), dir: 1, k });
+    for (let k = 0; k < n; k++) this.lanes.push({ lat: -this.laneWidth * (k + 0.5), dir: -1, k });
     const rnd = mulberry32(seed * 7919 + 13);
     this.waves = theme.road.waves.map((w) => ({ a: w.a, k: (Math.PI * 2) / w.l, ph: rnd() * Math.PI * 2 }));
     this.modK = (Math.PI * 2) / theme.road.modLen;
@@ -93,6 +100,20 @@ export class Road {
   z(i) { const o = this._o(i); return this._b[o + 2]; }
   th(i) { const o = this._o(i); return this._b[o + 3]; }
 
+  // World position for a distance s (metres) and a sideways offset; out = {x,y,z,th}
+  at(s, lat, out) {
+    const i = Math.floor(s / DS), t = s / DS - i;
+    const x0 = this.x(i), y0 = this.y(i), z0 = this.z(i), th0 = this.th(i);
+    const x1 = this.x(i + 1), y1 = this.y(i + 1), z1 = this.z(i + 1), th1 = this.th(i + 1);
+    const th = th0 + (th1 - th0) * t;
+    out.x = x0 + (x1 - x0) * t + Math.sin(th) * lat;
+    out.y = y0 + (y1 - y0) * t;
+    out.z = z0 + (z1 - z0) * t - Math.cos(th) * lat;
+    out.th = th;
+    out.slope = (y1 - y0) / DS;
+    return out;
+  }
+
   // Closest sample to a point, searching outward from a hint index.
   nearestIndex(px, pz, hint) {
     let best = hint, bd = Infinity;
@@ -149,14 +170,26 @@ export function buildRoadChunk(road, c, theme) {
   const hw = road.hw;
   const col = theme.roadColors;
   const asphalt = rgb(col.asphalt), line = rgb(col.line), centre = rgb(col.centre), shoulder = rgb(col.shoulder);
-  const lats = [-hw - 2.8, -hw, -hw + 0.18, -hw + 0.36, -0.1, 0.1, hw - 0.36, hw - 0.18, hw, hw + 2.8];
-  const hts = [-0.42, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, -0.42];
-  const n = lats.length;
+  // cross-section: shoulder, margin, then lanes separated by painted lines
+  const n = road.lanesPerSide, lw = road.laneWidth;
+  const lats = [-hw - 2.8, -hw], kinds = ['shoulder'];
+  for (let j = 0; j <= 2 * n; j++) {
+    const b = -hw + 0.25 + j * lw;
+    kinds.push(j === 0 ? 'margin' : 'lane');
+    lats.push(b - 0.08);
+    kinds.push(j === 0 || j === 2 * n ? 'edge' : j === n ? 'centre' : 'dash');
+    lats.push(b + 0.08);
+  }
+  kinds.push('margin');
+  lats.push(hw);
+  kinds.push('shoulder');
+  lats.push(hw + 2.8);
+  const N = lats.length;
   const row = (i) => {
     const x = road.x(i) - ax, y = road.y(i), z = road.z(i) - az, th = road.th(i);
     const sx = Math.sin(th), sz = -Math.cos(th);
-    const pts = new Array(n);
-    for (let k = 0; k < n; k++) pts[k] = [x + sx * lats[k], y + hts[k], z + sz * lats[k]];
+    const pts = new Array(N);
+    for (let k = 0; k < N; k++) pts[k] = [x + sx * lats[k], y + (k === 0 || k === N - 1 ? -0.42 : 0.03), z + sz * lats[k]];
     return pts;
   };
   let A = row(i0);
@@ -166,18 +199,21 @@ export function buildRoadChunk(road, c, theme) {
     const jitter = 0.94 + 0.12 * hash2(i, 7, road.seed);
     const as = shade(asphalt, jitter);
     const dash = ((i % 3) + 3) % 3 !== 2;
-    for (let k = 0; k < n - 1; k++) {
+    for (let k = 0; k < N - 1; k++) {
+      const kind = kinds[k];
       let cc = as;
-      if (k === 0 || k === n - 2) cc = shade(shoulder, 0.9 + 0.2 * hash2(i, k, 3));
-      else if (k === 2 || k === 6) cc = line;
-      else if (k === 4) cc = dash ? centre : as;
+      if (kind === 'shoulder') cc = shade(shoulder, 0.9 + 0.2 * hash2(i, k, 3));
+      else if (kind === 'edge') cc = line;
+      else if (kind === 'dash') cc = dash ? line : as;
+      else if (kind === 'centre') cc = n > 1 || dash ? centre : as;
+      else if (kind === 'lane') cc = shade(as, 0.97 + 0.06 * hash2(k, 11, 5)); // each lane wears a little differently
       g.quad(A[k], B[k], B[k + 1], A[k + 1], cc);
     }
     // guard rails on both sides
     for (const side of [-1, 1]) {
       const l = side * road.barrier;
       const P = (pts, h) => {
-        const a = pts[side < 0 ? 1 : n - 2], b = pts[side < 0 ? 0 : n - 1];
+        const a = pts[side < 0 ? 1 : N - 2], b = pts[side < 0 ? 0 : N - 1];
         const t = (Math.abs(l) - hw) / 2.8;
         return [a[0] + (b[0] - a[0]) * t, a[1] + h, a[2] + (b[2] - a[2]) * t];
       };
