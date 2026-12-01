@@ -1,0 +1,74 @@
+{
+  "credit": "Toyota AE86 Sprinter Trueno Zenki by Martin Trafas (TinoD2), CC BY 4.0, https://sketchfab.com/3d-models/a5737bf3cc9b4179a6e5ebe173ff70d9",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_d05/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/d05.glb",
+  "length": 4.2,
+  "nose": "+z",
+  "paint": "^Primary$",
+  "glass": "^Windows$",
+  "drop": "^(LicensePlate|Trueno|Shadow|Seatbelt)$",
+  "tyre": "^TireMaterial$",
+  "wheelParts": "^(RimMaterial|Brake_Disc)$",
+  "latheTyre": true,
+  "texSize": 512,
+  "texBlank": {
+    "^Trim2$": {
+      "rects": [
+        [
+          480,
+          15,
+          200,
+          50,
+          [
+            150,
+            150,
+            150
+          ]
+        ],
+        [
+          430,
+          275,
+          200,
+          55,
+          [
+            45,
+            45,
+            45
+          ]
+        ]
+      ]
+    },
+    "^Interior$": {
+      "rects": [
+        [
+          120,
+          680,
+          300,
+          140,
+          [
+            35,
+            35,
+            35
+          ]
+        ]
+      ]
+    }
+  },
+  "simplify": {
+    "^InteriorPlastic$": "sloppy:3000",
+    "^Interior$": "sloppy:2500",
+    "^InteriorPlastic2$": "sloppy:800",
+    "^SteeringWheel$": "sloppy:400",
+    "^BrakeCaliper$": "sloppy:1000",
+    "^Trim1$": 0.12,
+    "^Trim2$": 0.15,
+    "^Primary$": 0.6,
+    "^Secondary$": 0.5,
+    "^RimMaterial$": 0.12,
+    "^Brake_Disc$": 0.1,
+    "^LampCovers$": 0.15,
+    "^Reflector$": 0.2,
+    "^Windows$": 0.3,
+    "^TailightFrame$": 0.3
+  }
+}

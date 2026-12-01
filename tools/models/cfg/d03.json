@@ -1,0 +1,50 @@
+{
+  "credit": "Toyota Supra (A80) 1993 by Lexyc16, CC BY-NC 4.0, https://sketchfab.com/3d-models/dd897d7823784bc5893c183c1328e8cb",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_d03/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/d03.glb",
+  "length": 4.515,
+  "nose": "+z",
+  "paint": "^carpaint$",
+  "glass": "^glass$",
+  "drop": "^numberplate$",
+  "tyre": "^rubber",
+  "wheelParts": "^(wheel_metal|brake_disc)",
+  "latheTyre": true,
+  "islandCuts": [
+    [
+      "^chrome$",
+      0,
+      0.618,
+      2.116,
+      0.03
+    ],
+    [
+      "^chrome$",
+      0,
+      0.868,
+      -2.131,
+      0.03
+    ],
+    [
+      "^chrome$",
+      -0.522,
+      0.893,
+      -2.053,
+      0.03
+    ],
+    [
+      "^chrome$",
+      -0.388,
+      0.894,
+      -2.085,
+      0.03
+    ],
+    [
+      "^chrome$",
+      0.476,
+      0.891,
+      -2.066,
+      0.05
+    ]
+  ]
+}
