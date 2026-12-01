@@ -69,6 +69,7 @@ export function engineHarmonics(key, n = 64) {
 export function setMuted(m) {
   muted = m;
   if (ctx && m) { engine?.master.gain.setTargetAtTime(0, ctx.currentTime, 0.05); wind?.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); }
+  if (ctx && music) music.out.gain.setTargetAtTime(m ? 0 : MUSIC_VOL, ctx.currentTime, 0.05);
 }
 
 function noiseBuffer() {
@@ -251,3 +252,98 @@ export function updateEngine(rpm, throttle, speedFrac) {
     wind.filter.frequency.setTargetAtTime(350 + speedFrac * 900, t, 0.1);
   }
 }
+
+// ---------- music ----------
+// Three original tracks played by a small step sequencer (no audio files). Each bar is
+// 16 steps; the chord changes every bar. Notes are MIDI numbers.
+export const TRACKS = [
+  { id: 'off', name: 'Off' },
+  // steady synth-pop pulse in A minor
+  { id: 'night', name: 'Night', bpm: 98, chords: [[45, 48, 52], [41, 45, 48], [48, 52, 55], [43, 47, 50]],
+    kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 6, 10, 14], bass: [0, 2, 4, 6, 8, 10, 12, 14],
+    arp: { steps: [0, 2, 3, 4, 6, 8, 10, 11, 12, 14], order: [0, 1, 2, 1], oct: 12, type: 'sawtooth', gain: 0.045, len: 1.6 }, pad: 0.03 },
+  // fast and busy in E minor
+  { id: 'fast', name: 'Fast', bpm: 134, chords: [[40, 43, 47], [36, 40, 43], [38, 42, 45], [35, 38, 42]],
+    kick: [0, 4, 8, 12], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14, 15], bass: [0, 3, 6, 8, 11, 14],
+    arp: { steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], order: [0, 2, 1, 2, 0, 1, 2, 1], oct: 24, type: 'square', gain: 0.028, len: 0.8 }, pad: 0 },
+  // slow and open in C major
+  { id: 'calm', name: 'Calm', bpm: 82, chords: [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]],
+    kick: [0, 8], snare: [], hat: [4, 12], bass: [0, 6, 8],
+    arp: { steps: [0, 2, 4, 6, 8, 10, 12, 14], order: [0, 1, 2, 1, 2, 1, 0, 1], oct: 12, type: 'triangle', gain: 0.07, len: 2.6 }, pad: 0.045 },
+];
+const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+// Builds the instruments on any audio context (the live one, or an offline one for tests).
+export function buildMusic(ac, noise) {
+  const out = ac.createGain();
+  out.gain.value = 0.3;
+  out.connect(ac.destination);
+  const bus = (freq, q = 0.7) => { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = q; f.connect(out); return f; };
+  const tone = bus(2600), low = bus(420, 3), padF = bus(1100);
+  const env = (g, t, peak, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const voice = (type, f, t, peak, a, d, dest, detune = 0) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.value = f;
+    o.detune.value = detune;
+    env(g, t, peak, a, d);
+    o.connect(g); g.connect(dest);
+    o.start(t);
+    o.stop(t + a + d + 0.05);
+  };
+  const hit = (t, hp, peak, d) => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise;
+    f.type = 'highpass';
+    f.frequency.value = hp;
+    env(g, t, peak, 0.002, d);
+    s.connect(f); f.connect(g); g.connect(out);
+    s.start(t, Math.random());
+    s.stop(t + d + 0.05);
+  };
+  const kick = (t) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    env(g, t, 0.8, 0.003, 0.24);
+    o.connect(g); g.connect(out);
+    o.start(t);
+    o.stop(t + 0.3);
+  };
+  return {
+    out,
+    // play step n of a track at time t (sd = seconds per step)
+    step(tr, n, t, sd) {
+      const s = n % 16, ch = tr.chords[Math.floor(n / 16) % tr.chords.length];
+      if (tr.kick.includes(s)) kick(t);
+      if (tr.snare.includes(s)) hit(t, 1500, 0.3, 0.14);
+      if (tr.hat.includes(s)) hit(t, 7000, 0.09, 0.04);
+      if (tr.bass.includes(s)) voice('sawtooth', hz(ch[0] - 12), t, 0.3, 0.005, sd * 1.6, low);
+      const k = tr.arp.steps.indexOf(s);
+      if (k >= 0) voice(tr.arp.type, hz(ch[tr.arp.order[k % tr.arp.order.length]] + tr.arp.oct), t, tr.arp.gain, 0.004, sd * tr.arp.len, tone);
+      if (s === 0 && tr.pad) for (const nn of ch) { voice('sawtooth', hz(nn + 12), t, tr.pad, 0.25, sd * 15, padF, -7); voice('sawtooth', hz(nn + 12), t, tr.pad, 0.25, sd * 15, padF, 7); }
+    },
+  };
+}
+
+let music = null, musicTimer = null, musicStep = 0, musicNext = 0;
+const MUSIC_VOL = 0.3;
+export function startMusic(id) {
+  stopMusic();
+  const tr = TRACKS.find((t) => t.id === id);
+  if (!tr || !tr.bpm || !ctx || !startEngine.noise) return;
+  if (!music) music = buildMusic(ctx, startEngine.noise);
+  music.out.gain.setTargetAtTime(muted ? 0 : MUSIC_VOL, ctx.currentTime, 0.05);
+  musicStep = 0;
+  musicNext = ctx.currentTime + 0.1;
+  const sd = 60 / tr.bpm / 4;
+  musicTimer = setInterval(() => {
+    if (musicNext < ctx.currentTime) musicNext = ctx.currentTime + 0.05; // fell behind (tab was asleep)
+    while (musicNext < ctx.currentTime + 0.25) { music.step(tr, musicStep++, musicNext, sd); musicNext += sd; }
+  }, 60);
+}
+export function stopMusic() {
+  if (musicTimer) clearInterval(musicTimer);
+  musicTimer = null;
+}
+export const musicPlaying = () => !!musicTimer;

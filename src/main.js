@@ -12,7 +12,7 @@ import { buildCar, disposeCar, setCarQuality, buildTrafficGeometry } from './car
 import { modelManifest, loadCarModel, disposeModel } from './cars/models.js';
 import { makeCar, placeOnRoad, stepCar, autoInput, tune } from './physics.js';
 import { initInput, readInput } from './input.js';
-import { startEngine, stopEngine, updateEngine, setMuted, setSkid, ENGINES } from './audio.js';
+import { startEngine, stopEngine, updateEngine, setMuted, setSkid, ENGINES, startMusic, stopMusic, musicPlaying } from './audio.js';
 import { clamp, Geo, mulberry32 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -215,7 +215,7 @@ function curSpec() {
 let sus = null; // suspension state for the car on screen
 // tokens: 1 per metre drifted, 50 for a close pass; a crash halves what this drive has earned.
 // They are added to the saved total when you go back to the main menu.
-let runTokens = 0, chain = 0, chainGap = 0, crashWait = 0, nearSeen = 0;
+let runTokens = 0, chain = 0, chainGap = 0, crashWait = 0, nearSeen = 0, speedRate = 0;
 function pop(text, kind) {
   const el = $('hPop');
   el.textContent = text;
@@ -326,6 +326,7 @@ function toMenu() {
   bankTokens();
   if (car) savePos();
   stopEngine();
+  stopMusic();
   state = 'menu';
   garage.add(visual);
   restWheels(visual);
@@ -502,6 +503,7 @@ function startDrive() {
     show('hud');
     $('hUnit').textContent = unitName();
     startEngine(curSpec().audio);
+    startMusic(save.music);
     setMuted(save.sound !== 'on');
     setTimeout(() => { $('hint').style.opacity = 0; }, 6000);
   }, 60);
@@ -515,6 +517,7 @@ function pause() {
   savePos();
   updateEngine(0, 0, 0);
   setSkid(0);
+  stopMusic();
   setMuted(true);
   $('pause').classList.add('on');
 }
@@ -522,6 +525,7 @@ function resume() {
   $('pause').classList.remove('on');
   state = 'drive';
   setMuted(save.sound !== 'on');
+  startMusic(save.music);
 }
 
 const fwd = new THREE.Vector3();
@@ -571,6 +575,10 @@ function stepDrive(dt) {
     chainGap += dt;
     if (chainGap > 1.2) chain = 0;
   }
+  // speed bonus: 2 tokens a second above 250 km/h, 10 a second above 300 km/h
+  const kmh0 = sp0 * 3.6;
+  speedRate = crashWait > 0 ? 0 : kmh0 > 300 ? 10 : kmh0 > 250 ? 2 : 0;
+  runTokens += speedRate * dt;
   // car visual
   const lx = car.x - o.x, lz = car.z - o.z;
   visual.position.set(lx, car.y + 0.03, lz);
@@ -663,8 +671,8 @@ let hSpeed = -1, hGear = -1, hTrip = '', hRev = -1, hTok = -1, hChain = -1;
 function updateHud() {
   const tk = Math.floor(runTokens);
   if (tk !== hTok) { hTok = tk; $('hTok').textContent = tk.toLocaleString(); }
-  const ch = Math.floor(chain);
-  if (ch !== hChain) { hChain = ch; $('hChain').textContent = ch >= 3 ? 'Drift ' + ch + ' m' : ''; }
+  const ch = Math.floor(chain) * 100 + speedRate;
+  if (ch !== hChain) { hChain = ch; $('hChain').textContent = chain >= 3 ? 'Drift ' + Math.floor(chain) + ' m' : speedRate ? 'Speed bonus +' + speedRate + ' a second' : ''; }
   const s = Math.round(Math.abs(car.v) * speedUnit());
   if (s !== hSpeed) { hSpeed = s; $('hSpeed').textContent = s; }
   if (car.gear !== hGear) { hGear = car.gear; $('hGear').textContent = car.gear === 0 ? 'R' : car.gear; }
@@ -882,6 +890,7 @@ function boot() {
   slider('sGrip', () => Math.round(save.tune.grip * 100), (v) => { save.tune.grip = v / 100; }, (v) => v + '%');
   slider('sBrake', () => Math.round(save.tune.brake * 100), (v) => { save.tune.brake = v / 100; }, (v) => v + '%');
   seg('sDrift', 'drift', applyTune);
+  seg('sMusic', 'music');
   tap($('hDrift'), () => { save.drift = save.drift === 'on' ? 'off' : 'on'; persist(); applyTune(); seg('sDrift', 'drift', applyTune); toast(tune.drift ? 'Drift mode on' : 'Drift mode off'); });
   tap($('hWinch'), toggleWinch);
   applyTune();
@@ -987,7 +996,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, isLocked, openUnlock, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, get speedRate() { return speedRate; }, musicPlaying, isLocked, openUnlock, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,
