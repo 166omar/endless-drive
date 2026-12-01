@@ -1,0 +1,53 @@
+{
+  "credit": "Nissan 350Z by Blue3D (Blueberry12), CC BY 4.0, https://sketchfab.com/3d-models/0b6b898a28364c389b0ac82e9b476f1a",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_d06/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/d06.glb",
+  "length": 4.31,
+  "nose": "+z",
+  "paint": "^black_paint$",
+  "glass": "^windows$",
+  "lampGlass": "^lights$",
+  "tyre": "^tire$",
+  "wheelParts": "^(rims|brakes)$",
+  "islandCuts": [
+    [
+      "^chrome$",
+      0,
+      0.644,
+      2.088,
+      0.03
+    ],
+    [
+      "^chrome$",
+      0,
+      0.922,
+      -2.023,
+      0.03
+    ],
+    [
+      "^chrome$",
+      0.395,
+      0.883,
+      -2.01,
+      0.07,
+      0.1
+    ],
+    [
+      "^(chrome|black_plastic)$",
+      0.9,
+      0.642,
+      0.754,
+      0.02,
+      0.1
+    ],
+    [
+      "^(chrome|black_plastic)$",
+      -0.9,
+      0.642,
+      0.754,
+      0.02,
+      0.1
+    ]
+  ],
+  "copyWheels": "left"
+}

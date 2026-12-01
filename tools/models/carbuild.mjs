@@ -23,6 +23,8 @@
 //   wheelParts          materials that belong to the wheels (rims, discs); the tyre is added automatically
 //   wheelPad            extra reach beyond the tyre radius/width when collecting wheel parts (default 0.0)
 //   latheTyre           true: replace the tyres with clean generated ones
+//   copyWheels          "right" | "left": make the other side's wheels mirror copies of this side's
+//   mirrorWheels        "left" | "right": flip the wheels on that side (when they show their inner face)
 //   simplify            { "material": ratio | [ratio, error] | "sloppy:TRIS" }   default ratio via "*"
 //   lift                materials to move out along their normals (metres) so paint cannot poke through: { "mat": 0.006 }
 //   mat                 { "material": { color:[r,g,b,a], metal, rough, emissive:[r,g,b], alpha:"BLEND|OPAQUE|MASK" } }
@@ -167,6 +169,33 @@ for (const p of parts) {
   const lists = [[], [], [], [], []];
   for (let t = 0; t < p.idx.length; t += 3) { const g = wheelInfo.length ? wheelOf(p, t) + 1 : 0; lists[g].push(p.idx[t], p.idx[t + 1], p.idx[t + 2]); }
   lists.forEach((l, g) => { if (!l.length) return; const q = { ...p, idx: new Uint32Array(l) }; const k = p.name; if (!groups[g].has(k)) groups[g].set(k, []); groups[g].get(k).push(q); });
+}
+
+// mirrorWheels: "left" | "right": some models copy a wheel to the other side without mirroring it, so one
+// side shows the wheel's inner face. This flips those wheels about their own centre.
+if (cfg.mirrorWheels) for (const w of cfg.mirrorWheels === 'left' ? [0, 2] : [1, 3]) {
+  const cx = wheelInfo[w].c[0];
+  for (const [k, list] of groups[w + 1]) groups[w + 1].set(k, list.map((q) => {
+    const pos = new Float32Array(q.pos), nor = new Float32Array(q.nor), idx = new Uint32Array(q.idx);
+    for (let i = 0; i < pos.length; i += 3) { pos[i] = 2 * cx - pos[i]; nor[i] = -nor[i]; }
+    for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    return { ...q, pos, nor, idx };
+  }));
+}
+
+// copyWheels: "right" | "left": rebuild the other side's wheels as mirror images of this side's
+// (for models whose wheels on one side are shaded inside-out).
+if (cfg.copyWheels) for (const [from, to] of cfg.copyWheels === 'right' ? [[1, 0], [3, 2]] : [[0, 1], [2, 3]]) {
+  const m = new Map();
+  for (const [k, list] of groups[from + 1]) m.set(k, list.map((q) => {
+    const pos = new Float32Array(q.pos), nor = new Float32Array(q.nor), idx = new Uint32Array(q.idx);
+    for (let i = 0; i < pos.length; i += 3) { pos[i] = -pos[i]; nor[i] = -nor[i]; }
+    for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    return { ...q, pos, nor, idx };
+  }));
+  groups[to + 1] = m;
+  const W = wheelInfo[from];
+  wheelInfo[to] = { c: [-W.c[0], W.c[1], W.c[2]], r: W.r, x0: -W.x1, x1: -W.x0 };
 }
 
 // ---- helpers: make a primitive from a part, lathe tyre, simplifiers ---------------------------
