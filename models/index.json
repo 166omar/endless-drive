@@ -1,1 +1,1 @@
-{ "h08": { "file": "h08.glb", "flip": false, "repaint": true } }
+{ "h08": { "file": "h08.glb", "flip": true, "repaint": true, "paint": ["Body"], "credit": "2013 Ferrari laferrari by XENVOR creations (srineshchethiya), CC BY 4.0, https://sketchfab.com/3d-models/2013-ferrari-laferrari-f75b682bb0de4a14b3b6c1f52862ca48 (reduced, badges removed)" } }
