@@ -807,7 +807,7 @@ function closeUpgrades() {
 }
 
 // ---------- locked cars ----------
-const SPECIAL_CODE = 'VADOR1000'; // letters and digits only; spaces, dashes and case are ignored
+const SPECIAL_CODE = 'LIGMABALZ'; // letters and digits only; spaces, dashes and case are ignored
 function isLocked(c) {
   return !!c.lock && !save.unlocked.includes(c.id);
 }
