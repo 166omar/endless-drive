@@ -567,6 +567,12 @@ function resume() {
 }
 
 const fwd = new THREE.Vector3();
+const wheelLoc = { i: 0, along: 0, lat: 0, y: 0, slope: 0, th: 0 };
+// road height under one wheel, measured from the car's own underside line at that wheel
+function wheelGround(wx, wz, localZ) {
+  world.road.locate(wx, wz, car.hint, wheelLoc);
+  return clamp(wheelLoc.y - (car.y - (car.yOff || 0) - Math.sin(car.pitch) * localZ), -0.3, 0.3);
+}
 const look = { id: 0, x: 0, y: 0, yaw: 0, pitch: 0, idle: 0 }; // drag-to-look state
 function stepDrive(dt) {
   const inp = auto ? autoInput(car, world.road, autoOut, autoSpeed) : readInput(dt);
@@ -623,10 +629,13 @@ function stepDrive(dt) {
   const lx = car.x - o.x, lz = car.z - o.z;
   visual.position.set(lx, car.y + 0.03, lz);
   if (!sus || sus.visual !== visual) { sus = makeSuspension(curSpec(), visual.userData.wheels); sus.visual = visual; }
-  stepSuspension(sus, car, THEME.bump || null, dt);
+  stepSuspension(sus, car, THEME.bump || null, dt, wheelGround);
   applySuspension(sus, visual, car.y + 0.03, car.pitch, car.yaw);
   for (const w of visual.userData.wheels) {
-    w.spinner.rotation.x = car.wheelSpin / w.r;
+    // Turn each wheel by what it rolled this frame, but never more than 0.55 rad a frame: past that a
+    // spoked wheel strobes and seems to stand still or run backwards at high speed.
+    w.spin = ((w.spin || 0) + clamp((car.v * dt) / w.r, -0.55, 0.55)) % (Math.PI * 2);
+    w.spinner.rotation.x = w.spin;
     if (w.front) w.pivot.rotation.y = car.steer;
   }
   visual.userData.brakeMat.color.setHex(car.braking ? 0xff2a2a : 0x8a1010);

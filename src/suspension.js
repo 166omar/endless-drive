@@ -16,13 +16,16 @@ export function makeSuspension(spec, wheels) {
 }
 
 // bump(x, z, fine) -> ground height offset at a world point (or null on smooth roads)
-export function stepSuspension(s, car, bump, dt) {
+// ground(x, z, localZ) -> how far the road under that wheel is above (+) or below (-) the car's own flat
+// underside there, so each wheel follows crests and dips instead of cutting into them or hanging in the air
+export function stepSuspension(s, car, bump, dt, ground) {
   const sp = s.spec, wn = 2 * Math.PI * sp.susF, zeta = sp.susZ, travel = sp.travel;
   const cs = Math.cos(car.yaw), sn = Math.sin(car.yaw);
   const base = bump ? bump(car.x, car.z, false) : 0;
   for (const c of s.corners) {
     c.gPrev = c.g;
-    c.g = bump ? bump(car.x + c.x * cs + c.z * sn, car.z - c.x * sn + c.z * cs, true) - base : 0;
+    const wx = car.x + c.x * cs + c.z * sn, wz = car.z - c.x * sn + c.z * cs;
+    c.g = (bump ? bump(wx, wz, true) - base : 0) + (ground ? ground(wx, wz, c.z) : 0);
   }
   const rp2 = (sp.wb / 2) * (sp.wb / 2), rr2 = (sp.half * 0.85) * (sp.half * 0.85);
   const aLong = clamp(car.aLong || 0, -25, 25), aLat = clamp((car.yawRate || 0) * car.v, -30, 30);

@@ -153,6 +153,8 @@ export async function loadCarModel(entry, def, paintHex, env) {
       group.add(pivot);
       pivot.updateMatrixWorld(true);
       for (const o of cn.parts) spinner.attach(o);
+      // stand every wheel on the ground: some models leave a wheel a few centimetres in the air or sunk
+      if (entry.groundWheels !== false) pivot.position.y = sz.y / 2;
       wheels.push({ pivot, spinner, front: key[1] === 'F', r: Math.max(0.2, sz.y / 2), left: key[0] === 'L' });
     }
   }

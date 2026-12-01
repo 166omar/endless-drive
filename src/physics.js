@@ -22,6 +22,7 @@ export function placeOnRoad(c, road, i, lat = 0) {
   c.x = road.x(i) + Math.sin(th) * lat;
   c.z = road.z(i) - Math.cos(th) * lat;
   c.y = road.y(i);
+  c.yOff = 0;
   c.yaw = Math.PI / 2 - th;
   c.v = 0; c.vLat = 0; c.steer = 0; c.pitch = 0; c.roll = 0;
   c.hint = i;
@@ -135,10 +136,14 @@ export function stepCar(c, inp, dt, road) {
 
   // --- body attitude
   const bumpFn = road.theme && road.theme.bump, edge = Math.abs(loc.lat) - road.hw;
-  const yT = loc.y + (bumpFn ? bumpFn(c.x, c.z, false) * (edge > 0 ? Math.max(0.3, 1 - edge / 2.8) : 1) : 0) - (edge > 0 ? 0.42 * Math.min(1, edge / 2.8) : 0);
-  c.y += (yT - c.y) * Math.min(1, dt * 14);
+  // The car sits exactly on the road surface. Only the extras (rough ground, dropping onto the
+  // shoulder) are eased in. Easing the whole height made the car lag behind hills: at 300 km/h
+  // it sank half a metre into climbs and floated half a metre over descents.
+  const offT = (bumpFn ? bumpFn(c.x, c.z, false) * (edge > 0 ? Math.max(0.3, 1 - edge / 2.8) : 1) : 0) - (edge > 0 ? 0.42 * Math.min(1, edge / 2.8) : 0);
+  c.yOff = (c.yOff || 0) + (offT - (c.yOff || 0)) * Math.min(1, dt * 14);
+  c.y = loc.y + c.yOff;
   const pitchT = -Math.atan(loc.slope) * Math.cos(rel); // squat, dive and lean come from the suspension
-  c.pitch += (pitchT - c.pitch) * Math.min(1, dt * 7);
+  c.pitch += (pitchT - c.pitch) * Math.min(1, dt * (7 + Math.abs(c.v) * 0.12)); // follow crests faster at speed
   const rollT = 0;
   c.aLong = a;
   c.yawRate = yawRate;

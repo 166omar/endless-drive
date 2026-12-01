@@ -147,7 +147,14 @@ export class Road {
     out.i = i;
     out.along = along;
     out.lat = dx * sn - dz * cs;
-    out.y = y0 + slope * along;
+    // Height: exactly on the drawn road surface, which is flat between one sample and the next.
+    // (A slope-based estimate jumps a little at every sample and drifts on crests and dips.)
+    const j = along >= 0 ? i + 1 : i - 1;
+    const x0 = b[o], z0 = b[o + 2]; // read before looking at the neighbour, which may sit in another cached block
+    const ex = this.x(j) - x0, ez = this.z(j) - z0;
+    const yj = this.y(j);
+    const t = Math.min(1, Math.max(0, (dx * ex + dz * ez) / Math.max(ex * ex + ez * ez, 1e-6)));
+    out.y = y0 + (yj - y0) * t;
     out.slope = slope;
     out.th = th;
     return out;
