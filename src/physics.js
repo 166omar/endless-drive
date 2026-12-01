@@ -5,12 +5,13 @@ import { clamp } from './util.js';
 
 // Player handling settings (1 = the car's own value). Changed from the Settings screen.
 export const tune = { steer: 1, grip: 1, brake: 1, drift: false };
+const NEUTRAL = { steer: 1, grip: 1, brake: 1, drift: false };
 
 export function makeCar(spec, visual) {
   return {
     spec, visual,
     x: 0, y: 0, z: 0, yaw: 0, v: 0, vLat: 0, steer: 0, pitch: 0, roll: 0,
-    wheelSpin: 0, gear: 1, rpm: 0, slip: 0, braking: 0, hint: 0, hit: 0,
+    wheelSpin: 0, gear: 1, rpm: 0, slip: 0, braking: 0, hint: 0, hit: 0, nosTank: 1, nosOn: false,
     loc: { i: 0, along: 0, lat: 0, y: 0, slope: 0, th: 0 },
     dist: 0, top: 0,
   };
@@ -34,6 +35,7 @@ const wrap = (a) => {
 };
 
 export function stepCar(c, inp, dt, road) {
+  const tn = c.bot ? NEUTRAL : tune; // computer drivers use the car as it comes
   const sp = c.spec, loc = c.loc;
   const v = c.v, av = Math.abs(v), dir = v >= 0 ? 1 : -1;
   const roadYaw = Math.PI / 2 - loc.th;
@@ -47,12 +49,18 @@ export function stepCar(c, inp, dt, road) {
   let a = 0;
   if (inp.throttle > 0 && v > -0.5) a += inp.throttle * Math.min(sp.aMax, sp.pw / Math.max(av, 3));
   else if (av > 0.2) a -= dir * (0.5 + 0.01 * av);
+  // NOS: a burst of extra shove while the tank lasts; it refills slowly when not in use
+  c.nosOn = false;
+  if (sp.nos > 0) {
+    if (inp.nos && inp.throttle > 0 && c.nosTank > 0.02 && v > 2) { c.nosOn = true; a += 2.4 + sp.nos * 0.7; c.nosTank = Math.max(0, c.nosTank - dt / (2.5 + sp.nos * 0.7)); }
+    else if (!inp.nos) c.nosTank = Math.min(1, c.nosTank + dt / 18);
+  }
   if (inp.brake > 0) {
-    if (v > 0.6) a -= inp.brake * (sp.brake * tune.brake + sp.dfK * v * v * 0.5);
+    if (v > 0.6) a -= inp.brake * (sp.brake * tn.brake + sp.dfK * v * v * 0.5);
     else if (inp.throttle === 0) a -= inp.brake * 4.5; // reverse
   }
   if (inp.handbrake && av > 0.3) a -= dir * 5.5;
-  a -= sp.cd * v * av;
+  a -= sp.cd * v * av * (c.nosOn ? 0.86 : 1);
   if (av > 0.2) a -= dir * (onRoad ? 0.25 : sd ? 0.9 * (1 - 0.6 * off) : 2.2);
   // on a rough track, short stiff suspension keeps bottoming out and scrubs speed
   if (sd && av > 0.2) a -= dir * (sd.drag * (1 - 0.8 * off) + sd.rough * av * 0.09 * Math.max(0, 1 - (sp.travel || 0.06) / 0.24));
@@ -78,13 +86,13 @@ export function stepCar(c, inp, dt, road) {
   if (!c.winch && inp.throttle === 0 && inp.brake === 0 && Math.abs(c.v) < 0.25 && Math.abs(loc.slope) < 0.06) c.v = 0;
 
   // --- steering
-  const steerMax = (sp.maxSteer * tune.steer) / (1 + av * sp.steerFall * (tune.drift ? 0.6 : 1));
+  const steerMax = (sp.maxSteer * tn.steer) / (1 + av * sp.steerFall * (tn.drift ? 0.6 : 1));
   const target = inp.steer * steerMax;
-  c.steer += (target - c.steer) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.steer) ? 7 * tune.steer : 11));
+  c.steer += (target - c.steer) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.steer) ? 7 * tn.steer : 11));
   const yawWant = (c.v * Math.tan(c.steer)) / sp.wb;
   // drift mode: the rear lets go when you turn in hard, and throttle keeps it sliding
-  const drifting = tune.drift && av > 7 && (Math.abs(inp.steer) > 0.25 || Math.abs(c.vLat) > 1.2);
-  const aLat = (sp.grip * tune.grip * (tune.drift ? 0.86 : 1) + sp.dfK * v * v) * surf * (inp.handbrake ? 0.8 : 1);
+  const drifting = tn.drift && av > 7 && (Math.abs(inp.steer) > 0.25 || Math.abs(c.vLat) > 1.2);
+  const aLat = (sp.grip * tn.grip * (tn.drift ? 0.86 : 1) + sp.dfK * v * v) * surf * (inp.handbrake ? 0.8 : 1);
   const yawMax = aLat / Math.max(av, 5);
   const yawRate = clamp(yawWant, -yawMax, yawMax) * (inp.handbrake ? 1.35 : drifting ? 1.5 : 1);
   c.yaw += yawRate * dt;

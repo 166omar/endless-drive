@@ -225,6 +225,7 @@ function pop(text, kind) {
 }
 // Tokens earned on a drive go into the bank whenever you leave the driving screen.
 function bankTokens() {
+  if (race.on) return; // race points are settled at the finish
   if (runTokens >= 1) { const n = Math.floor(runTokens); save.tokens = (save.tokens || 0) + n; persist(); toast('Banked ' + n.toLocaleString() + ' tokens'); }
   runTokens = 0;
   chain = 0;
@@ -323,6 +324,7 @@ async function renderCredits() {
   $('creditList').replaceChildren(...lines.map((t) => { const d = document.createElement('div'); d.textContent = t; return d; }));
 }
 function toMenu() {
+  finishRace(true);
   bankTokens();
   if (car) savePos();
   stopEngine();
@@ -349,6 +351,7 @@ function toMenu() {
 const PAINTS = [0xc8102e, 0xf06a1a, 0xf2c200, 0x8fd11a, 0x1b7a3a, 0x1d4ed8, 0x38bdf8, 0x7c3aed, 0xf4f4f2, 0x9aa3ad, 0x2a2d33, 0x111214];
 let pickCat = 'all', pickBrand = 'all', cameFrom = 'menu';
 function toCars(from) {
+  finishRace(true); // changing car mid-race counts as giving up
   cameFrom = from;
   state = 'cars';
   garage.add(visual);
@@ -392,7 +395,7 @@ function renderPicker() {
     nm.className = 'nm';
     const bn = document.createElement('b'), bi = document.createElement('i');
     bn.textContent = c.model;
-    if (isLocked(c)) { const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = 'LOCKED'; bn.append(lk); }
+    if (isLocked(c)) { const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = c.lock ? 'LOCKED' : c.price.toLocaleString(); bn.append(lk); }
     bi.textContent = c.brand;
     nm.append(bn, bi);
     const v = document.createElement('span');
@@ -424,7 +427,7 @@ function renderPicker() {
 }
 function renderCarInfo() {
   $('cBrand').textContent = def.brand;
-  $('cDrive').textContent = isLocked(def) ? 'Unlock' : 'Drive';
+  $('cDrive').textContent = isLocked(def) ? (def.lock ? 'Unlock' : 'Buy') : 'Drive';
   $('cName').textContent = def.model;
   const r = def.row;
   const stat = [['Top speed', Math.round((r.v / 3.6) * speedUnit()) + ' ' + unitName()], ['0–100 km/h', r.t0.toFixed(1) + ' s'], ['Power', r.hp + ' hp'], ['Weight', r.kg + ' kg'], ['Drive', { rwd: 'Rear', awd: 'All-wheel', fwd: 'Front' }[r.drv] || 'Rear'], ['Engine', ENGINES[curSpec().audio]?.name || '']];
@@ -487,6 +490,13 @@ function startDrive() {
     world.rebase(Math.round(car.x), Math.round(car.z));
     world.prime(car.x, car.z, car.hint);
     traffic.setCount(trafficCount());
+    const hasNos = curSpec().nos > 0;
+    $('hNos').hidden = !hasNos;
+    $('hNosBar').hidden = !hasNos;
+    star.nextAt = params.get('star') ? car.dist + 150 : (Math.floor(car.dist / 10000) + 1) * 10000;
+    star.active = false;
+    if (star.mesh) star.mesh.visible = false;
+    if (pendingRace) { beginRace(pendingRace); pendingRace = 0; }
     $('hWinch').hidden = !THEME.winch;
     releaseWinch();
     sus = null;
@@ -562,14 +572,14 @@ function stepDrive(dt) {
   if (crashWait > 0) crashWait -= dt;
   if (carHit > 4 || railHit > 6) crash();
   if (traffic && traffic.near > nearSeen) {
-    if (crashWait <= 0) { runTokens += 50 * (traffic.near - nearSeen); pop('Close pass  +50', 'good'); }
+    if (crashWait <= 0) { const gain = 50 * (traffic.near - nearSeen) * pointsMult(); runTokens += gain; pop('Close pass  +' + gain, 'good'); }
     nearSeen = traffic.near;
   }
   const sp0 = Math.abs(car.v), angle = Math.atan2(Math.abs(car.vLat), Math.max(sp0, 0.1));
   if (sp0 > 8 && angle > 0.12 && crashWait <= 0) {
     const m = Math.hypot(car.v, car.vLat) * dt; // metres covered while sliding
     chain += m;
-    runTokens += m;
+    runTokens += m * pointsMult();
     chainGap = 0;
   } else if (chain > 0) {
     chainGap += dt;
@@ -578,7 +588,9 @@ function stepDrive(dt) {
   // speed bonus: 2 tokens a second above 250 km/h, 10 a second above 300 km/h
   const kmh0 = sp0 * 3.6;
   speedRate = crashWait > 0 ? 0 : kmh0 > 300 ? 10 : kmh0 > 250 ? 2 : 0;
-  runTokens += speedRate * dt;
+  runTokens += speedRate * pointsMult() * dt;
+  stepStar(dt);
+  if (race.on) stepRace(dt);
   // car visual
   const lx = car.x - o.x, lz = car.z - o.z;
   visual.position.set(lx, car.y + 0.03, lz);
@@ -659,7 +671,7 @@ function stepDrive(dt) {
     }
     camera.lookAt(lx + fwd.x * 5 * (1 - turned), car.y + 1.05, lz + fwd.z * 5 * (1 - turned));
   }
-  const fov = 60 + 20 * sf * sf;
+  const fov = 60 + 20 * sf * sf + (car.nosOn ? 7 : 0);
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
 
@@ -667,10 +679,14 @@ function stepDrive(dt) {
   updateHud();
 }
 
-let hSpeed = -1, hGear = -1, hTrip = '', hRev = -1, hTok = -1, hChain = -1;
+let hSpeed = -1, hGear = -1, hTrip = '', hRev = -1, hTok = -1, hChain = -1, hNos = -1;
 function updateHud() {
-  const tk = Math.floor(runTokens);
-  if (tk !== hTok) { hTok = tk; $('hTok').textContent = tk.toLocaleString(); }
+  const mlt = pointsMult();
+  const tk = Math.floor(runTokens).toLocaleString() + (mlt > 1 ? '   x' + mlt + (doubleT > 0 ? ' (' + Math.ceil(doubleT) + ' s)' : '') : '');
+  if (tk !== hTok) { hTok = tk; $('hTok').textContent = tk; }
+  // NOS tank
+  const nl = Math.round((car.nosTank ?? 1) * 50);
+  if (nl !== hNos) { hNos = nl; $('hNosFill').style.width = nl * 2 + '%'; }
   const ch = Math.floor(chain) * 100 + speedRate;
   if (ch !== hChain) { hChain = ch; $('hChain').textContent = chain >= 3 ? 'Drift ' + Math.floor(chain) + ' m' : speedRate ? 'Speed bonus +' + speedRate + ' a second' : ''; }
   const s = Math.round(Math.abs(car.v) * speedUnit());
@@ -678,7 +694,8 @@ function updateHud() {
   if (car.gear !== hGear) { hGear = car.gear; $('hGear').textContent = car.gear === 0 ? 'R' : car.gear; }
   const rv = Math.round(car.rpm * 20);
   if (rv !== hRev) { hRev = rv; $('hRev').style.width = rv * 5 + '%'; }
-  const trip = distText(car.dist) + ' · top ' + Math.round(car.top * speedUnit()) + ' ' + unitName();
+  const trip = race.on ? 'Race ' + ((car.dist - race.start) / 1000).toFixed(1) + ' / ' + race.km + ' km · You ' + Math.floor(runTokens).toLocaleString() + ' · Rival ' + Math.floor(race.bot.pts).toLocaleString()
+    : distText(car.dist) + ' · top ' + Math.round(car.top * speedUnit()) + ' ' + unitName();
   if (trip !== hTrip) { hTrip = trip; $('hTrip').textContent = trip; }
 }
 
@@ -815,26 +832,137 @@ function closeUpgrades() {
   if (state === 'cars') renderCarInfo();
 }
 
+// ---------- points multipliers and the double-points star ----------
+let doubleT = 0; // seconds of star bonus left
+const pointsMult = () => (def.id === 'x01' ? 2 : 1) * (doubleT > 0 ? 2 : 1);
+const star = { mesh: null, s: 0, lat: 0, active: false, nextAt: 10000 };
+function starMesh() {
+  if (!star.mesh) {
+    const shape = new THREE.Shape();
+    for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.55 : 1.3, a = (k / 10) * Math.PI * 2 + Math.PI / 2; if (k) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r); else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    star.mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: 0xffd21f }));
+    star.mesh.geometry.translate(0, 0, -0.175);
+    star.mesh.visible = false;
+    scene.add(star.mesh);
+  }
+  return star.mesh;
+}
+function stepStar(dt) {
+  if (doubleT > 0) doubleT = Math.max(0, doubleT - dt);
+  const ps = car.loc.i * 4 + car.loc.along, road = world.road;
+  if (!star.active && car.dist >= star.nextAt) {
+    star.active = true;
+    star.s = ps + 320;
+    star.lat = clamp(car.loc.lat, -road.hw + 2, road.hw - 2);
+    star.nextAt += 10000;
+    pop('A star is ahead: double points', 'good');
+  }
+  if (!star.active) return;
+  const m = starMesh(), o = world.origin;
+  road.at(star.s, star.lat, anchorTmp);
+  m.visible = true;
+  m.position.set(anchorTmp.x - o.x, anchorTmp.y + (THEME.bump ? THEME.bump(anchorTmp.x, anchorTmp.z, false) : 0) + 1.9, anchorTmp.z - o.z);
+  m.rotation.y += dt * 3;
+  if (Math.abs(ps - star.s) < 6 && Math.abs(car.loc.lat - star.lat) < 3.4) { star.active = false; m.visible = false; doubleT = 45; pop('Star: double points for 45 seconds', 'good'); }
+  else if (ps > star.s + 40) { star.active = false; m.visible = false; pop('Missed the star', 'bad'); }
+}
+
+// ---------- race against a rival ----------
+// Both drivers score points over a set distance. Most points wins: the winner's points
+// are doubled, the loser keeps half.
+const race = { on: false, km: 20, start: 0, bot: null };
+let pendingRace = 0;
+const botInp = { steer: 0, throttle: 0, brake: 0, handbrake: false };
+function openRace() {
+  seg('sRaceKm', 'raceKm');
+  $('raceSheet').classList.add('on');
+}
+function startRace() {
+  $('raceSheet').classList.remove('on');
+  $('raceEnd').classList.remove('on');
+  if (isLocked(def)) { openUnlock(); return; }
+  pendingRace = +save.raceKm || 20;
+  startDrive();
+}
+function beginRace(km) {
+  if (race.on) scene.remove(race.bot.mesh);
+  runTokens = 0;
+  chain = 0;
+  // the rival drives the closest-matched car from the same class
+  const same = CARS.filter((c) => c.cat === def.cat && c.id !== def.id && !c.lock);
+  const pool = same.length ? same : CARS.filter((c) => c.id !== def.id && !c.lock);
+  const rv = pool.reduce((b, c) => (Math.abs(c.row.v - def.row.v) < Math.abs(b.row.v - def.row.v) ? c : b));
+  const mesh = new THREE.Mesh(buildTrafficGeometry(rv.def, rv.def.paint, rv.id), trafficMaterial);
+  mesh.rotation.order = 'YXZ';
+  scene.add(mesh);
+  const bc = makeCar(rv.spec, null);
+  bc.bot = true;
+  placeOnRoad(bc, world.road, car.loc.i + 2, THEME.trackColor ? 5 : -startLat() * 0.6);
+  race.on = true;
+  race.km = km;
+  race.start = car.dist;
+  race.bot = { car: bc, mesh, name: rv.name, pts: 0 };
+  toast('Race: ' + km + ' km against the ' + rv.name, 4500);
+}
+function stepRace(dt) {
+  const b = race.bot, bc = b.car, road = world.road;
+  autoInput(bc, road, botInp, bc.spec.topSpeed * 0.9);
+  for (let n = 0; n < 2; n++) stepCar(bc, botInp, dt / 2, road);
+  // keep the rival within reach of the player so the road around it is always built
+  const gap = (bc.loc.i - car.loc.i) * 4;
+  if (gap < -1200) { placeOnRoad(bc, road, car.loc.i - 250, 0); bc.v = Math.abs(car.v) * 0.9; }
+  else if (gap > 1200) bc.v = Math.min(bc.v, Math.max(20, Math.abs(car.v)));
+  // the rival scores for speed like you do, plus a steady trickle and a bit for hard cornering
+  const kmh = Math.abs(bc.v) * 3.6;
+  b.pts += ((kmh > 300 ? 10 : kmh > 250 ? 2 : 0) + 4 + Math.min(12, Math.abs(bc.yawRate || 0) * 40)) * dt;
+  const o = world.origin;
+  b.mesh.visible = Math.abs(gap) < QUALITY[save.quality].view + 150;
+  b.mesh.position.set(bc.x - o.x, bc.y + 0.02, bc.z - o.z);
+  b.mesh.rotation.set(bc.pitch, bc.yaw, 0);
+  if (car.dist - race.start >= race.km * 1000) finishRace(false);
+}
+function finishRace(quit) {
+  if (!race.on) return;
+  const mine = Math.floor(runTokens), theirs = Math.floor(race.bot.pts), won = !quit && mine > theirs;
+  const final = won ? mine * 2 : Math.floor(mine / 2);
+  race.on = false;
+  scene.remove(race.bot.mesh);
+  runTokens = final;
+  bankTokens();
+  if (quit) return;
+  state = 'paused';
+  updateEngine(0, 0, 0);
+  setSkid(0);
+  stopMusic();
+  setMuted(true);
+  savePos();
+  $('reTitle').textContent = won ? 'You won the race' : 'You lost the race';
+  $('reText').textContent = 'You scored ' + mine.toLocaleString() + ' points and the ' + race.bot.name + ' scored ' + theirs.toLocaleString() + '. ' +
+    (won ? 'Your points were doubled: ' + final.toLocaleString() + ' tokens went into your bank.' : 'You keep half: ' + final.toLocaleString() + ' tokens went into your bank.');
+  $('raceEnd').classList.add('on');
+}
+
 // ---------- locked cars ----------
 const SPECIAL_CODE = 'LIGMABALZ'; // letters and digits only; spaces, dashes and case are ignored
 function isLocked(c) {
-  return !!c.lock && !save.unlocked.includes(c.id);
+  return c.lock ? !save.unlocked.includes(c.id) : c.price > 0 && !save.owned.includes(c.id);
 }
 function unlockCar(c) {
-  save.unlocked = [...save.unlocked, c.id];
+  if (c.lock) save.unlocked = [...save.unlocked, c.id]; else save.owned = [...save.owned, c.id];
   persist();
   $('unlock').classList.remove('on');
-  toast(c.name + ' unlocked', 4000);
+  toast(c.lock ? c.name + ' unlocked' : 'You bought the ' + c.name, 4000);
   $('mTok').textContent = 'Bank ' + (save.tokens || 0).toLocaleString() + ' tokens';
   $('mBank').textContent = (save.tokens || 0).toLocaleString() + ' tokens';
   if (state === 'cars') renderPicker();
 }
 function openUnlock() {
-  const c = def, cost = c.lock.tokens, bank = save.tokens || 0;
-  $('xTitle').textContent = c.name + ' is locked';
-  $('xText').textContent = 'Unlock it with ' + cost.toLocaleString() + ' tokens from your bank, or enter the special code.';
+  const c = def, cost = c.lock ? c.lock.tokens : c.price, bank = save.tokens || 0;
+  document.querySelector('.coderow').hidden = !c.lock;
+  $('xTitle').textContent = c.lock ? c.name + ' is locked' : 'Buy the ' + c.name;
+  $('xText').textContent = c.lock ? 'Unlock it with ' + cost.toLocaleString() + ' tokens from your bank, or enter the special code.' : 'This car costs ' + cost.toLocaleString() + ' tokens from your bank. Faster cars and racing classes cost more.';
   $('xBank').textContent = bank.toLocaleString();
-  $('xBuy').textContent = bank >= cost ? 'Unlock for ' + cost.toLocaleString() + ' tokens' : 'Need ' + (cost - bank).toLocaleString() + ' more tokens';
+  $('xBuy').textContent = bank >= cost ? (c.lock ? 'Unlock for ' : 'Buy for ') + cost.toLocaleString() + ' tokens' : 'Need ' + (cost - bank).toLocaleString() + ' more tokens';
   $('xBuy').disabled = bank < cost;
   $('xBuy').onclick = () => { if ((save.tokens || 0) < cost) return; save.tokens -= cost; unlockCar(c); };
   $('xMsg').textContent = '';
@@ -880,6 +1008,11 @@ function tap(el, fn) {
 
 function boot() {
   $('mMapBtn').onclick = openMaps;
+  $('mRace').onclick = openRace;
+  $('raceCancel').onclick = () => $('raceSheet').classList.remove('on');
+  $('raceGo').onclick = startRace;
+  $('reAgain').onclick = startRace;
+  $('reMenu').onclick = () => { $('raceEnd').classList.remove('on'); toMenu(); };
   $('xClose').onclick = () => $('unlock').classList.remove('on');
   $('carSearch').oninput = renderPicker;
   $('mUpg').onclick = () => openUpgrades('menu');
@@ -997,7 +1130,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, get speedRate() { return speedRate; }, musicPlaying, isLocked, openUnlock, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, race, star, get doubleT() { return doubleT; }, pointsMult, startRace, finishRace, get speedRate() { return speedRate; }, musicPlaying, isLocked, openUnlock, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,

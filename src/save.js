@@ -1,9 +1,9 @@
 // Settings and progress kept on the device.
 const KEY = 'endlessDrive1';
 const DEFAULTS = {
-  quality: 'medium', sound: 'on', units: 'kmh', seed: 2026, carId: 'h01',
+  quality: 'medium', sound: 'on', units: 'kmh', seed: 2026, carId: 'd05',
   paint: {}, favs: [], pos: null, best: { top: 0, dist: 0 }, cam: 0,
-  tokens: 0, upg: {}, unlocked: [], music: 'night', map: 'alpine', traffic: 8, drift: 'off', tune: { steer: 1, grip: 1, brake: 1 },
+  tokens: 0, upg: {}, unlocked: [], owned: null, raceKm: '20', music: 'night', map: 'alpine', traffic: 8, drift: 'off', tune: { steer: 1, grip: 1, brake: 1 },
 };
 export const save = { ...DEFAULTS };
 try {
@@ -12,10 +12,13 @@ try {
   save.best = { ...DEFAULTS.best, ...(save.best || {}) };
   save.paint = save.paint || {};
   save.unlocked = Array.isArray(save.unlocked) ? save.unlocked : [];
+  // cars now cost tokens: anyone who played before prices existed keeps the car they were driving
+  if (!Array.isArray(save.owned)) save.owned = raw && raw.carId ? [raw.carId] : [];
   save.upg = save.upg && typeof save.upg === 'object' ? save.upg : {};
   save.tune = { ...DEFAULTS.tune, ...(save.tune || {}) };
   save.favs = Array.isArray(save.favs) ? save.favs : [];
 } catch (e) { /* first run or storage blocked */ }
+if (!Array.isArray(save.owned)) save.owned = [];
 
 let timer = null;
 export function persist() {

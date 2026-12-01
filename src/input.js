@@ -1,7 +1,7 @@
 // Keyboard, touch buttons and game controller, merged into one input state.
-export const input = { steer: 0, throttle: 0, brake: 0, handbrake: false };
+export const input = { steer: 0, throttle: 0, brake: 0, handbrake: false, nos: false };
 const keys = new Set();
-const touch = { left: false, right: false, gas: false, brake: false, hand: false };
+const touch = { left: false, right: false, gas: false, brake: false, hand: false, nos: false };
 let steerSmooth = 0;
 export let usingTouch = false;
 
@@ -59,5 +59,6 @@ export function readInput(dt) {
   input.throttle = gas;
   input.brake = brake;
   input.handbrake = hand;
+  input.nos = keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyN') || touch.nos;
   return input;
 }

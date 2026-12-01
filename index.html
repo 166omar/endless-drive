@@ -131,6 +131,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .xmsg.ok{color:#8be28f}
 .btn[disabled]{opacity:.45}
 .car .lk{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.coderow[hidden]{display:none}
+.pad .nos{background:rgba(40,110,200,.5)}
+.pad button[hidden]{display:none}
+#hud .nosbar u{background:#4aa8ff}
+#hud .nosbar[hidden]{display:none}
 .mapbtn{justify-content:space-between}
 .mapbtn small{color:var(--dim);font-weight:500;font-size:12px}
 .mapbtn.on{border-color:var(--accent);background:rgba(255,176,32,.12)}
@@ -169,6 +174,7 @@ body.touch #hint{display:none}
     <button class="btn" id="mCars">Cars <small id="mCarName"></small></button>
     <button class="btn" id="mMapBtn">Map <small id="mMapName"></small></button>
     <button class="btn" id="mUpg">Upgrades <small id="mBank"></small></button>
+    <button class="btn" id="mRace">Race <small>against a rival</small></button>
     <button class="btn" id="mSettings">Settings</button>
     <button class="btn" id="mInstall" hidden>Install on this phone</button>
   </div>
@@ -194,12 +200,13 @@ body.touch #hint{display:none}
   <div class="tok" id="hTok" aria-label="Tokens"></div>
   <div class="chain" id="hChain"></div>
   <div class="pop" id="hPop"></div>
-  <div class="speed"><span class="gear" id="hGear">1</span><b id="hSpeed">0</b><i id="hUnit">km/h</i><div class="rev"><u id="hRev"></u></div></div>
+  <div class="speed"><span class="gear" id="hGear">1</span><b id="hSpeed">0</b><i id="hUnit">km/h</i><div class="rev"><u id="hRev"></u></div><div class="rev nosbar" id="hNosBar" hidden><u id="hNosFill"></u></div></div>
   <div class="pad l">
     <button data-ctl="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8z"/></svg></button>
     <button data-ctl="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8z"/></svg></button>
   </div>
   <div class="pad r">
+    <button class="hb nos" data-ctl="nos" id="hNos" hidden>NOS</button>
     <button class="hb" data-ctl="hand">HAND</button>
     <button class="brk" data-ctl="brake">BRAKE</button>
     <button class="gas" data-ctl="gas">GAS</button>
@@ -240,6 +247,11 @@ body.touch #hint{display:none}
   <div class="coderow"><input id="xCode" type="text" placeholder="Special code" autocomplete="off" autocapitalize="characters" maxlength="24" aria-label="Special code"><button class="btn" id="xUse">Use code</button></div>
   <div class="xmsg" id="xMsg" role="status"></div></div>
   <div class="foot"><button class="btn" id="xClose">Close</button></div></div></div>
+
+<div id="raceSheet" class="sheet"><div class="box"><h3>Race a rival</h3><p class="xp">Drive the distance against a computer driver. Whoever has more points at the end wins. The winner's points are doubled; the loser keeps half.</p>
+  <div class="row"><label>Distance</label><div class="seg" id="sRaceKm"><button data-v="5">5 km</button><button data-v="10">10 km</button><button data-v="20">20 km</button><button data-v="50">50 km</button></div></div>
+  <div class="foot"><button class="btn" id="raceCancel">Cancel</button><button class="btn primary" id="raceGo">Start race</button></div></div></div>
+<div id="raceEnd" class="sheet"><div class="box"><h3 id="reTitle"></h3><p class="xp" id="reText"></p><div class="foot"><button class="btn" id="reMenu">Main menu</button><button class="btn primary" id="reAgain">Race again</button></div></div></div>
 
 <div id="rotate">Turn your phone sideways to drive.</div>
 <div id="update"><span>A new version is ready.</span><button class="btn primary" id="updYes">Update</button><button class="btn" id="updNo">Later</button></div>

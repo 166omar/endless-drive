@@ -79,6 +79,7 @@ export const UPGRADES = [
   { id: 'brakes', name: 'Brakes', text: 'Stops in a shorter distance' },
   { id: 'tyres', name: 'Tyres', text: 'More grip in corners' },
   { id: 'susp', name: 'Suspension', text: 'More wheel travel; copes with rough ground and climbs rocks' },
+  { id: 'nos', name: 'NOS', text: 'Adds a boost button. Each level hits harder and lasts longer' },
 ];
 export const MAX_LEVEL = 5;
 export const upgradeCost = (level) => 250 * Math.pow(2, level);
@@ -93,7 +94,17 @@ export function tunedSpec(c, u = {}) {
   sp.travel = sp.travel * (1 + 0.12 * s) + 0.012 * s;
   sp.offroad = Math.min(1.2, baseOff + 0.08 * s);
   sp.climb = Math.min(1.15, baseOff * 0.6 + 0.09 * s);
+  sp.nos = u.nos | 0;
   return sp;
+}
+
+// What a car costs in tokens: faster cars cost more, and some classes carry a premium.
+const CLASS_PRICE = { hyper: 1.5, super: 1, rally: 0.6, gt: 1, racing: 1.4, formula: 1.7, drift: 0.6, offroad: 0.6, special: 0 };
+const FREE_CARS = ['d05', 'o06', 'r06']; // one starter each for road, dirt and rally
+export function priceOf(row, cat) {
+  if (FREE_CARS.includes(row.id) || row.lock) return 0;
+  const p = 150 * Math.pow(row.v / 100, 3) * (CLASS_PRICE[cat] ?? 1);
+  return Math.max(500, Math.round(p / 250) * 250);
 }
 
 export const CARS = [];
@@ -101,7 +112,7 @@ for (const cat of CATEGORIES) {
   for (const row of cat.rows) {
     const [brand, model] = NAMES[row.id] || ['', row.id];
     const def = resolve(row);
-    CARS.push({ id: row.id, cat: cat.id, brand, model, name: (brand === 'Special' ? model : (brand + ' ' + model).trim()), lock: row.lock || null, def, spec: specFrom(row, def, cat.id), row });
+    CARS.push({ id: row.id, cat: cat.id, brand, model, name: (brand === 'Special' ? model : (brand + ' ' + model).trim()), lock: row.lock || null, price: priceOf(row, cat.id), def, spec: specFrom(row, def, cat.id), row });
   }
 }
 export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0];
