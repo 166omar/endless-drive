@@ -4,6 +4,7 @@ import { EndlessWorld } from './world/endless.js';
 import alpine from './world/themes/alpine.js';
 import highway from './world/themes/highway.js';
 import trail from './world/themes/trail.js';
+import wild from './world/themes/wild.js';
 import { makeSuspension, stepSuspension, applySuspension, restWheels } from './suspension.js';
 import { Traffic, trafficMaterial } from './world/traffic.js';
 import { CARS, CATEGORIES, carById, UPGRADES, MAX_LEVEL, upgradeCost, tunedSpec } from './cars/index.js';
@@ -18,7 +19,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 if (params.get('q') && QUALITY[params.get('q')]) save.quality = params.get('q');
 if (params.get('car')) save.carId = params.get('car');
-const THEMES = { alpine, highway, trail };
+const THEMES = { alpine, highway, trail, wild };
 if (params.get('map') && THEMES[params.get('map')]) save.map = params.get('map');
 let THEME = THEMES[save.map] || alpine;
 
@@ -236,7 +237,7 @@ function crash() {
   chain = 0;
   if (lost > 0) pop('Crash  -' + lost.toLocaleString(), 'bad');
 }
-const startLat = () => world.road.lanes[world.road.lanesPerSide - 1].lat; // outer left lane
+const startLat = () => (THEME.trackColor ? 0 : world.road.lanes[world.road.lanesPerSide - 1].lat); // outer left lane, or the middle of open ground
 const trafficCount = () => (THEME.noTraffic ? 0 : Math.min(save.traffic | 0, TRAFFIC_CAP[save.quality]));
 function applyTune() {
   tune.steer = save.tune.steer;
@@ -518,13 +519,14 @@ function resume() {
 }
 
 const fwd = new THREE.Vector3();
+const look = { id: 0, x: 0, y: 0, yaw: 0, pitch: 0, idle: 0 }; // drag-to-look state
 function stepDrive(dt) {
   const inp = auto ? autoInput(car, world.road, autoOut, autoSpeed) : readInput(dt);
   const sub = Math.abs(car.v) > 45 ? 3 : 2;
   // winch: drags the car toward an anchor further up the track
   if (winch.on) {
     const dx = winch.x - car.x, dz = winch.z - car.z, dist = Math.hypot(dx, dz);
-    if (dist < 4 || inp.brake > 0.5) releaseWinch(dist < 4 ? 'Winch released' : '');
+    if (dist < 4) releaseWinch('Winch released');
     else {
       let turn = Math.atan2(dx, dz) - car.yaw;
       while (turn > Math.PI) turn -= Math.PI * 2;
@@ -616,25 +618,32 @@ function stepDrive(dt) {
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;
   camYaw += d * Math.min(1, dt * (camMode === 2 ? 30 : 5.5));
-  fwd.set(Math.sin(camYaw), 0, Math.cos(camYaw));
+  // finger or mouse drag looks around the car; it eases back behind the car when you let go
+  if (!look.id && (look.yaw || look.pitch)) {
+    look.idle += dt;
+    if (look.idle > 1.2) { const k = Math.min(1, dt * 3.5); look.yaw -= look.yaw * k; look.pitch -= look.pitch * k; if (Math.abs(look.yaw) < 0.003 && Math.abs(look.pitch) < 0.003) look.yaw = look.pitch = 0; }
+  }
+  const lookYaw = camYaw + look.yaw, turned = Math.min(1, Math.abs(look.yaw) * 2 + Math.abs(look.pitch) * 2);
+  fwd.set(Math.sin(lookYaw), 0, Math.cos(lookYaw));
   if (camMode === 2) {
     // bonnet view: just ahead of the windscreen base
     const dd = def.def, ahead = dd.wb / 2 + dd.fo - dd.cowlF * dd.L + 0.25, hy = dd.cowlH + 0.2;
     camera.position.set(lx + fwd.x * ahead, car.y + hy, lz + fwd.z * ahead);
-    camera.lookAt(lx + fwd.x * 30, car.y + hy - 0.9 + Math.atan(car.loc.slope) * 30, lz + fwd.z * 30);
+    camera.lookAt(lx + fwd.x * 30, car.y + hy - 0.9 + Math.atan(car.loc.slope) * 30 - look.pitch * 30, lz + fwd.z * 30);
   } else {
-    const back = (camMode === 1 ? 10.5 : 6.6) + sf * 1.4, up = camMode === 1 ? 4.2 : 2.35;
+    const reach = (camMode === 1 ? 10.5 : 6.6) + sf * 1.4;
+    const back = reach * Math.cos(look.pitch), up = (camMode === 1 ? 4.2 : 2.35) + reach * Math.sin(look.pitch);
     const cx = lx - fwd.x * back, cz = lz - fwd.z * back;
     world.road.locate(cx + o.x, cz + o.z, car.hint, camLoc);
     const cy = Math.max(car.y + up, camLoc.y + 1.3);
-    if (snapCam) { camera.position.set(cx, cy, cz); snapCam = false; }
+    if (snapCam || look.id || turned > 0.02) { camera.position.set(cx, cy, cz); snapCam = false; }
     else {
       const k = 1 - Math.pow(0.0005, dt);
       camera.position.x += (cx - camera.position.x) * k;
       camera.position.z += (cz - camera.position.z) * k;
       camera.position.y += (cy - camera.position.y) * Math.min(1, dt * 6);
     }
-    camera.lookAt(lx + fwd.x * 5, car.y + 1.05, lz + fwd.z * 5);
+    camera.lookAt(lx + fwd.x * 5 * (1 - turned), car.y + 1.05, lz + fwd.z * 5 * (1 - turned));
   }
   const fov = 60 + 20 * sf * sf;
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -740,13 +749,13 @@ function releaseWinch(msg) {
 }
 function toggleWinch() {
   if (winch.on) { releaseWinch('Winch released'); return; }
-  if (!car || Math.abs(car.v) > 4) { toast('Slow down to use the winch'); return; }
+  if (!car || Math.abs(car.v) > 9) { toast('Slow down to use the winch'); return; }
   // hook onto a point 24 m further up the track
   world.road.at(car.loc.i * 4 + car.loc.along + 24, 0, anchorTmp);
-  winch.x = anchorTmp.x; winch.y = anchorTmp.y; winch.z = anchorTmp.z;
+  winch.x = anchorTmp.x; winch.y = anchorTmp.y + (THEME.bump ? THEME.bump(anchorTmp.x, anchorTmp.z, false) : 0); winch.z = anchorTmp.z;
   winch.on = true;
   $('hWinch').classList.add('on');
-  toast('Winch hooked on. Brake to let go.');
+  toast('Winch hooked on. Tap WINCH again to let go.');
 }
 
 // ---------- upgrades ----------
@@ -813,19 +822,24 @@ function slider(id, get, set, text) {
   el.oninput = () => { set(+el.value); persist(); show(); applyTune(); if (traffic) traffic.setCount(trafficCount()); };
 }
 
+// On-screen buttons respond on touch-down, so they work while other fingers hold the pedals.
+function tap(el, fn) {
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+}
+
 function boot() {
   $('mMapBtn').onclick = openMaps;
   $('mUpg').onclick = () => openUpgrades('menu');
   $('cUpg').onclick = () => openUpgrades('cars');
   $('uDone').onclick = closeUpgrades;
-  $('hWinch').onclick = toggleWinch;
   $('mapDone').onclick = () => $('maps').classList.remove('on');
   slider('sTraffic', () => save.traffic, (v) => { save.traffic = v; }, (v) => (v > TRAFFIC_CAP[save.quality] ? TRAFFIC_CAP[save.quality] + ' max' : v === 0 ? 'None' : v + ' cars'));
   slider('sSteer', () => Math.round(save.tune.steer * 100), (v) => { save.tune.steer = v / 100; }, (v) => v + '%');
   slider('sGrip', () => Math.round(save.tune.grip * 100), (v) => { save.tune.grip = v / 100; }, (v) => v + '%');
   slider('sBrake', () => Math.round(save.tune.brake * 100), (v) => { save.tune.brake = v / 100; }, (v) => v + '%');
   seg('sDrift', 'drift', applyTune);
-  $('hDrift').onclick = () => { save.drift = save.drift === 'on' ? 'off' : 'on'; persist(); applyTune(); seg('sDrift', 'drift', applyTune); toast(tune.drift ? 'Drift mode on' : 'Drift mode off'); };
+  tap($('hDrift'), () => { save.drift = save.drift === 'on' ? 'off' : 'on'; persist(); applyTune(); seg('sDrift', 'drift', applyTune); toast(tune.drift ? 'Drift mode on' : 'Drift mode off'); });
+  tap($('hWinch'), toggleWinch);
   applyTune();
   seg('sQuality', 'quality');
   seg('sSound', 'sound');
@@ -837,8 +851,8 @@ function boot() {
   $('mSettings').onclick = () => openSettings('menu');
   $('cBack').onclick = () => (cameFrom === 'pause' ? startDrive() : toMenu());
   $('cDrive').onclick = startDrive;
-  $('hPause').onclick = pause;
-  $('hCam').onclick = nextCam;
+  tap($('hPause'), pause);
+  tap($('hCam'), nextCam);
   $('pResume').onclick = resume;
   $('pReset').onclick = () => { placeOnRoad(car, world.road, car.loc.i, startLat()); snapCam = true; camYaw = car.yaw; resume(); };
   $('pCars').onclick = () => toCars('pause');
@@ -847,10 +861,27 @@ function boot() {
   initInput((code) => {
     if (code === 'Escape' || code === 'KeyP') { if (state === 'drive') pause(); else if (state === 'paused' && !$('settings').classList.contains('on')) resume(); }
     if (code === 'KeyC' && state === 'drive') nextCam();
+    if (code === 'KeyE' && state === 'drive' && THEME.winch) toggleWinch();
     if (code === 'KeyR' && state === 'drive') { placeOnRoad(car, world.road, car.loc.i, startLat()); snapCam = true; camYaw = car.yaw; }
   });
   // drag to turn the car in the showroom
-  canvas.addEventListener('pointerdown', (e) => { if (state === 'menu' || state === 'cars') { gDrag = { x: e.clientX, a: gAngle }; gSpin = false; } });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state === 'menu' || state === 'cars') { gDrag = { x: e.clientX, a: gAngle }; gSpin = false; }
+  });
+  // drag anywhere that is not a button to look around while driving
+  addEventListener('pointerdown', (e) => {
+    if (state !== 'drive' || look.id || (e.target.closest && e.target.closest('button, .sheet'))) return;
+    look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY;
+  });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerId !== look.id) return;
+    look.yaw = clamp(look.yaw - (e.clientX - look.x) * 0.007, -Math.PI, Math.PI);
+    look.pitch = clamp(look.pitch + (e.clientY - look.y) * 0.005, -0.12, 1.0);
+    look.x = e.clientX; look.y = e.clientY;
+  });
+  const endLook = (e) => { if (e.pointerId === look.id) { look.id = 0; look.idle = 0; } };
+  addEventListener('pointerup', endLook);
+  addEventListener('pointercancel', endLook);
   addEventListener('pointermove', (e) => { if (gDrag) gAngle = gDrag.a - (e.clientX - gDrag.x) * 0.008; });
   addEventListener('pointerup', () => { gDrag = null; });
   addEventListener('resize', resize);
@@ -912,7 +943,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,

@@ -185,7 +185,7 @@ export function buildRoadChunk(road, c, theme) {
   kinds.push('shoulder');
   lats.push(hw + 2.8);
   const N = lats.length;
-  const bump = theme.bump || null, plain = theme.road.lines === false;
+  const bump = theme.bump || null, plain = theme.road.lines === false, paint = theme.trackColor || null;
   const row = (i) => {
     const x = road.x(i) - ax, y = road.y(i), z = road.z(i) - az, th = road.th(i);
     const sx = Math.sin(th), sz = -Math.cos(th);
@@ -207,7 +207,8 @@ export function buildRoadChunk(road, c, theme) {
     for (let k = 0; k < N - 1; k++) {
       const kind = kinds[k];
       let cc = as;
-      if (kind === 'shoulder') cc = shade(shoulder, 0.9 + 0.2 * hash2(i, k, 3));
+      if (paint) cc = paint((A[k][0] + B[k + 1][0]) / 2 + ax, (A[k][2] + B[k + 1][2]) / 2 + az, (lats[k] + lats[k + 1]) / 2);
+      else if (kind === 'shoulder') cc = shade(shoulder, 0.9 + 0.2 * hash2(i, k, 3));
       else if (plain) cc = shade(as, (kind === 'lane' ? (k % 4 === 3 ? 0.86 : 1.04) : 0.95) + 0.1 * hash2(i, k, 9)); // wheel ruts and loose patches
       else if (kind === 'edge') cc = line;
       else if (kind === 'dash') cc = dash ? line : as;

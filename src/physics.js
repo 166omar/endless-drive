@@ -68,7 +68,11 @@ export function stepCar(c, inp, dt, road) {
     else if (Math.abs(a) <= wall) { c.stuck = inp.throttle > 0.2 || inp.brake > 0.2; a = 0; c.v = 0; }
     else a -= Math.sign(a) * wall;
   }
-  if (c.winch) c.v = Math.min(Math.max(v, 0) + 5 * dt, 2.6); // the winch drags the car forward at walking pace
+  if (c.winch) {
+    // the winch drags the car forward at walking pace; throttle helps it, brake holds the car still
+    const want = inp.brake > 0.3 ? 0 : 2.6 + inp.throttle * 1.8;
+    c.v = v + clamp(want - v, -8 * dt, 5 * dt);
+  }
   else c.v += a * dt;
   if (c.v < -9) c.v = -9;
   if (!c.winch && inp.throttle === 0 && inp.brake === 0 && Math.abs(c.v) < 0.25 && Math.abs(loc.slope) < 0.06) c.v = 0;
