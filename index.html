@@ -153,8 +153,8 @@ body.touch .pad{display:flex}
 #hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:13px;color:#e8edf5;background:rgba(0,0,0,.4);padding:7px 12px;border-radius:8px;white-space:nowrap;transition:opacity .6s}
 body.touch #hint{display:none}
 
-#rotate{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:17px}
-@media (orientation:portrait) and (max-width:820px){#rotate{display:flex}}
+html.rot{overflow:hidden}
+html.rot body{position:absolute;top:0;left:100vw;width:100vh;height:100vw;transform:rotate(90deg);transform-origin:0 0}
 #update{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;display:none;gap:10px;align-items:center;background:#101827;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
 #update.on{display:flex}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:#101827;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s}
@@ -253,7 +253,6 @@ body.touch #hint{display:none}
   <div class="foot"><button class="btn" id="raceCancel">Cancel</button><button class="btn primary" id="raceGo">Start race</button></div></div></div>
 <div id="raceEnd" class="sheet"><div class="box"><h3 id="reTitle"></h3><p class="xp" id="reText"></p><div class="foot"><button class="btn" id="reMenu">Main menu</button><button class="btn primary" id="reAgain">Race again</button></div></div></div>
 
-<div id="rotate">Turn your phone sideways to drive.</div>
 <div id="update"><span>A new version is ready.</span><button class="btn primary" id="updYes">Update</button><button class="btn" id="updNo">Later</button></div>
 <div id="toast"></div>
 <script type="module" src="src/main.js"></script>

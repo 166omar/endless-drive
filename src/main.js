@@ -16,6 +16,32 @@ import { startEngine, stopEngine, updateEngine, setMuted, setSkid, ENGINES, star
 import { clamp, Geo, mulberry32 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
+
+// ---------- always landscape ----------
+// The game never asks you to turn the phone. Where the browser allows it, the screen is
+// locked to landscape; where it does not, an upright phone gets the game drawn a quarter
+// turn round, with sizes and touch positions swapped to match.
+let turned = false;
+function fitOrientation() {
+  const small = Math.min(window.innerWidth, window.innerHeight) < 820;
+  turned = small && window.innerHeight > window.innerWidth;
+  document.documentElement.classList.toggle('rot', turned);
+}
+const VW = () => (turned ? window.innerHeight : window.innerWidth);
+const VH = () => (turned ? window.innerWidth : window.innerHeight);
+const PX = (e) => (turned ? e.clientY : e.clientX);
+const PY = (e) => (turned ? -e.clientX : e.clientY);
+// ask the phone itself to go landscape (works in Chrome on Android once full screen)
+function lockLandscape() {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  const el = document.documentElement;
+  const go = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not supported */ } };
+  try {
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(go).catch(go);
+    else go();
+  } catch (e) { go(); }
+}
+fitOrientation();
 const params = new URLSearchParams(location.search);
 if (params.get('q') && QUALITY[params.get('q')]) save.quality = params.get('q');
 if (params.get('car')) save.carId = params.get('car');
@@ -30,13 +56,14 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2600);
 const ULTRA = save.quality === 'ultra';
 if (ULTRA) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; }
 function resize() {
+  fitOrientation();
   const q = QUALITY[save.quality];
   let pr = Math.min(devicePixelRatio || 1, q.pr);
   // Ultra: full device resolution, but never more than about 4K worth of pixels
-  if (q.maxPx) pr = Math.min(pr, Math.sqrt(q.maxPx / Math.max(1, innerWidth * innerHeight)));
+  if (q.maxPx) pr = Math.min(pr, Math.sqrt(q.maxPx / Math.max(1, VW() * VH())));
   renderer.setPixelRatio(pr);
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
+  renderer.setSize(VW(), VH(), false);
+  camera.aspect = VW() / VH();
   camera.updateProjectionMatrix();
   gCam.aspect = camera.aspect;
   gCam.updateProjectionMatrix();
@@ -465,6 +492,7 @@ function savePos() {
 }
 function startDrive() {
   if (isLocked(def)) { openUnlock(); return; }
+  lockLandscape();
   show('loading');
   state = 'loading';
   setTimeout(() => {
@@ -706,8 +734,8 @@ function stepGarage(dt) {
   gCam.position.set(Math.sin(gAngle) * r, 2.3, Math.cos(gAngle) * r);
   gCam.lookAt(0, 0.55, 0);
   // shift the car to the right of the screen when a panel covers the left
-  const shift = wide ? -Math.min(0.42, 400 / innerWidth) * 0.5 : -0.24;
-  gCam.setViewOffset(innerWidth, innerHeight, shift * innerWidth, wide ? -innerHeight * 0.1 : -innerHeight * 0.04, innerWidth, innerHeight);
+  const shift = wide ? -Math.min(0.42, 400 / VW()) * 0.5 : -0.24;
+  gCam.setViewOffset(VW(), VH(), shift * VW(), wide ? -VH() * 0.1 : -VH() * 0.04, VW(), VH());
 }
 
 // ---------- loop ----------
@@ -1064,25 +1092,27 @@ function boot() {
   });
   // drag to turn the car in the showroom
   canvas.addEventListener('pointerdown', (e) => {
-    if (state === 'menu' || state === 'cars') { gDrag = { x: e.clientX, a: gAngle }; gSpin = false; }
+    if (state === 'menu' || state === 'cars') { gDrag = { x: PX(e), a: gAngle }; gSpin = false; }
   });
   // drag anywhere that is not a button to look around while driving
   addEventListener('pointerdown', (e) => {
     if (state !== 'drive' || look.id || (e.target.closest && e.target.closest('button, .sheet'))) return;
-    look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY;
+    look.id = e.pointerId; look.x = PX(e); look.y = PY(e);
   });
   addEventListener('pointermove', (e) => {
     if (e.pointerId !== look.id) return;
-    look.yaw = clamp(look.yaw - (e.clientX - look.x) * 0.007, -Math.PI, Math.PI);
-    look.pitch = clamp(look.pitch + (e.clientY - look.y) * 0.005, -0.12, 1.0);
-    look.x = e.clientX; look.y = e.clientY;
+    look.yaw = clamp(look.yaw - (PX(e) - look.x) * 0.007, -Math.PI, Math.PI);
+    look.pitch = clamp(look.pitch + (PY(e) - look.y) * 0.005, -0.12, 1.0);
+    look.x = PX(e); look.y = PY(e);
   });
   const endLook = (e) => { if (e.pointerId === look.id) { look.id = 0; look.idle = 0; } };
   addEventListener('pointerup', endLook);
   addEventListener('pointercancel', endLook);
-  addEventListener('pointermove', (e) => { if (gDrag) gAngle = gDrag.a - (e.clientX - gDrag.x) * 0.008; });
+  addEventListener('pointermove', (e) => { if (gDrag) gAngle = gDrag.a - (PX(e) - gDrag.x) * 0.008; });
   addEventListener('pointerup', () => { gDrag = null; });
   addEventListener('resize', resize);
+  addEventListener('orientationchange', () => setTimeout(resize, 150));
+  if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(resize, 150));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'drive') pause(); savePos(); } });
   addEventListener('pagehide', () => { bankTokens(); savePos(); });
   setVisual();
