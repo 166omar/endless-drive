@@ -709,6 +709,7 @@ function frame(t) {
 // ---------- wiring ----------
 function seg(id, key, onChange) {
   const el = $(id);
+  if (!el) return; // an older copy of the page may still be loading while an update spreads
   const paint = () => { for (const b of el.children) b.classList.toggle('on', b.dataset.v === String(save[key])); };
   for (const b of el.children) b.onclick = () => { save[key] = b.dataset.v; persist(); paint(); onChange && onChange(); };
   paint();
