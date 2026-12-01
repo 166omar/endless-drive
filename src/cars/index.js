@@ -7,6 +7,7 @@ import racing from './data/racing.js';
 import formula from './data/formula.js';
 import drift from './data/drift.js';
 import offroad from './data/offroad.js';
+import special from './data/special.js';
 import { NAMES } from './names.js';
 import { resolve } from './templates.js';
 
@@ -19,6 +20,7 @@ export const CATEGORIES = [
   { id: 'formula', name: 'Formula', rows: formula },
   { id: 'drift', name: 'Drift', rows: drift },
   { id: 'offroad', name: 'Off-road', rows: offroad },
+  { id: 'special', name: 'Special', rows: special },
 ];
 
 // Which engine each car really has (keys are defined in src/audio.js).
@@ -31,6 +33,7 @@ const ENGINE = {
   f01: 'f8', f02: 'f12', f03: 'f12', f04: 'f10', f05: 'f6',
   d01: 'i6t', d02: 'r2t', d03: 'i6t', d04: 'i4t', d05: 'i4', d06: 'v6',
   o01: 'i4d', o02: 'v8', o03: 'v6', o04: 'v6t', o05: 'v8t', o06: 'i4',
+  x01: 'jet',
 };
 
 // Turn real-world figures into the numbers the driving model uses.
@@ -98,7 +101,7 @@ for (const cat of CATEGORIES) {
   for (const row of cat.rows) {
     const [brand, model] = NAMES[row.id] || ['', row.id];
     const def = resolve(row);
-    CARS.push({ id: row.id, cat: cat.id, brand, model, name: (brand + ' ' + model).trim(), def, spec: specFrom(row, def, cat.id), row });
+    CARS.push({ id: row.id, cat: cat.id, brand, model, name: (brand === 'Special' ? model : (brand + ' ' + model).trim()), lock: row.lock || null, def, spec: specFrom(row, def, cat.id), row });
   }
 }
 export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0];

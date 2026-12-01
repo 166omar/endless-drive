@@ -3,7 +3,7 @@ const KEY = 'endlessDrive1';
 const DEFAULTS = {
   quality: 'medium', sound: 'on', units: 'kmh', seed: 2026, carId: 'h01',
   paint: {}, favs: [], pos: null, best: { top: 0, dist: 0 }, cam: 0,
-  tokens: 0, upg: {}, map: 'alpine', traffic: 8, drift: 'off', tune: { steer: 1, grip: 1, brake: 1 },
+  tokens: 0, upg: {}, unlocked: [], map: 'alpine', traffic: 8, drift: 'off', tune: { steer: 1, grip: 1, brake: 1 },
 };
 export const save = { ...DEFAULTS };
 try {
@@ -11,6 +11,7 @@ try {
   if (raw && typeof raw === 'object') Object.assign(save, raw);
   save.best = { ...DEFAULTS.best, ...(save.best || {}) };
   save.paint = save.paint || {};
+  save.unlocked = Array.isArray(save.unlocked) ? save.unlocked : [];
   save.upg = save.upg && typeof save.upg === 'object' ? save.upg : {};
   save.tune = { ...DEFAULTS.tune, ...(save.tune || {}) };
   save.favs = Array.isArray(save.favs) ? save.favs : [];

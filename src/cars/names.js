@@ -57,4 +57,5 @@ export const NAMES = {
   o04: ['Ford', 'F-150 Raptor'],
   o05: ['Mercedes-AMG', 'G 63'],
   o06: ['Suzuki', 'Jimny'],
+  x01: ['Special', 'Vador'],
 };

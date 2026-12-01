@@ -248,7 +248,7 @@ function applyTune() {
 }
 // traffic uses the game's own cars (no ordinary cars), in low detail
 function makeTrafficMesh(n) {
-  const pool = CARS.filter((c) => ['hyper', 'super', 'rally', 'gt', 'drift'].includes(c.cat));
+  const pool = CARS.filter((c) => ['hyper', 'super', 'rally', 'gt', 'drift'].includes(c.cat) && !c.lock);
   const c = pool[(n * 7 + 3) % pool.length];
   const paint = n % 3 === 0 ? c.def.paint : PAINTS[(n * 5) % PAINTS.length];
   const mesh = new THREE.Mesh(buildTrafficGeometry(c.def, paint, c.id), trafficMaterial);
@@ -376,7 +376,10 @@ function renderPicker() {
     b.onclick = () => { pickBrand = br; renderPicker(); };
     return b;
   }));
-  const list = inCat.filter((c) => pickBrand === 'all' || c.brand === pickBrand);
+  // typing in the search box looks through every car, whatever tab is open
+  const q = ($('carSearch').value || '').trim().toLowerCase();
+  const cname = (id) => (CATEGORIES.find((k) => k.id === id) || {}).name || '';
+  const list = q ? CARS.filter((c) => (c.name + ' ' + c.brand + ' ' + cname(c.cat)).toLowerCase().includes(q)) : inCat.filter((c) => pickBrand === 'all' || c.brand === pickBrand);
   const rows = list.map((c) => {
     const b = document.createElement('div');
     b.className = 'car' + (c.id === def.id ? ' on' : '');
@@ -388,6 +391,7 @@ function renderPicker() {
     nm.className = 'nm';
     const bn = document.createElement('b'), bi = document.createElement('i');
     bn.textContent = c.model;
+    if (isLocked(c)) { const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = 'LOCKED'; bn.append(lk); }
     bi.textContent = c.brand;
     nm.append(bn, bi);
     const v = document.createElement('span');
@@ -410,7 +414,7 @@ function renderPicker() {
   if (!rows.length) {
     const e = document.createElement('div');
     e.style.cssText = 'color:var(--dim);font-size:14px;padding:14px 4px';
-    e.textContent = pickCat === 'fav' ? 'No favourites yet. Tap the star on a car to add it.' : 'No cars here yet.';
+    e.textContent = q ? 'No car matches "' + q + '".' : pickCat === 'fav' ? 'No favourites yet. Tap the star on a car to add it.' : 'No cars here yet.';
     rows.push(e);
   }
   $('carList').replaceChildren(...rows);
@@ -419,6 +423,7 @@ function renderPicker() {
 }
 function renderCarInfo() {
   $('cBrand').textContent = def.brand;
+  $('cDrive').textContent = isLocked(def) ? 'Unlock' : 'Drive';
   $('cName').textContent = def.model;
   const r = def.row;
   const stat = [['Top speed', Math.round((r.v / 3.6) * speedUnit()) + ' ' + unitName()], ['0–100 km/h', r.t0.toFixed(1) + ' s'], ['Power', r.hp + ' hp'], ['Weight', r.kg + ' kg'], ['Drive', { rwd: 'Rear', awd: 'All-wheel', fwd: 'Front' }[r.drv] || 'Rear'], ['Engine', ENGINES[curSpec().audio]?.name || '']];
@@ -455,6 +460,7 @@ function savePos() {
   persist();
 }
 function startDrive() {
+  if (isLocked(def)) { openUnlock(); return; }
   show('loading');
   state = 'loading';
   setTimeout(() => {
@@ -537,7 +543,7 @@ function stepDrive(dt) {
   car.winch = winch.on;
   let railHit = 0;
   for (let n = 0; n < sub; n++) { stepCar(car, inp, dt / sub, world.road); railHit = Math.max(railHit, car.hit); }
-  world.update(car.x, car.z, car.hint, 1);
+  world.update(car.x, car.z, car.hint, Math.abs(car.v) > 110 ? 4 : 1); // build further ahead when going very fast
   const o = world.origin;
   if (Math.abs(car.x - o.x) > 1200 || Math.abs(car.z - o.z) > 1200) {
     const nx = Math.round(car.x), nz = Math.round(car.z);
@@ -800,6 +806,42 @@ function closeUpgrades() {
   if (state === 'cars') renderCarInfo();
 }
 
+// ---------- locked cars ----------
+const SPECIAL_CODE = 'VADOR1000'; // letters and digits only; spaces, dashes and case are ignored
+function isLocked(c) {
+  return !!c.lock && !save.unlocked.includes(c.id);
+}
+function unlockCar(c) {
+  save.unlocked = [...save.unlocked, c.id];
+  persist();
+  $('unlock').classList.remove('on');
+  toast(c.name + ' unlocked', 4000);
+  $('mTok').textContent = 'Bank ' + (save.tokens || 0).toLocaleString() + ' tokens';
+  $('mBank').textContent = (save.tokens || 0).toLocaleString() + ' tokens';
+  if (state === 'cars') renderPicker();
+}
+function openUnlock() {
+  const c = def, cost = c.lock.tokens, bank = save.tokens || 0;
+  $('xTitle').textContent = c.name + ' is locked';
+  $('xText').textContent = 'Unlock it with ' + cost.toLocaleString() + ' tokens from your bank, or enter the special code.';
+  $('xBank').textContent = bank.toLocaleString();
+  $('xBuy').textContent = bank >= cost ? 'Unlock for ' + cost.toLocaleString() + ' tokens' : 'Need ' + (cost - bank).toLocaleString() + ' more tokens';
+  $('xBuy').disabled = bank < cost;
+  $('xBuy').onclick = () => { if ((save.tokens || 0) < cost) return; save.tokens -= cost; unlockCar(c); };
+  $('xMsg').textContent = '';
+  $('xMsg').className = 'xmsg';
+  $('xCode').value = '';
+  const tryCode = () => {
+    const v = $('xCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!v) { $('xMsg').textContent = 'Type the code first.'; return; }
+    if (v === SPECIAL_CODE) unlockCar(c);
+    else $('xMsg').textContent = 'That code is not right. Check it and try again.';
+  };
+  $('xUse').onclick = tryCode;
+  $('xCode').onkeydown = (e) => { if (e.key === 'Enter') tryCode(); };
+  $('unlock').classList.add('on');
+}
+
 // ---------- map picker ----------
 function openMaps() {
   $('mapList').replaceChildren(...Object.values(THEMES).map((t) => {
@@ -829,6 +871,8 @@ function tap(el, fn) {
 
 function boot() {
   $('mMapBtn').onclick = openMaps;
+  $('xClose').onclick = () => $('unlock').classList.remove('on');
+  $('carSearch').oninput = renderPicker;
   $('mUpg').onclick = () => openUpgrades('menu');
   $('cUpg').onclick = () => openUpgrades('cars');
   $('uDone').onclick = closeUpgrades;
@@ -943,7 +987,7 @@ function registerSW() {
 // test and debug hooks
 window.__ed = {
   get visual() { return visual; },
-  get state() { return state; }, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
+  get state() { return state; }, isLocked, openUnlock, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
   renderer, save, CARS,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,

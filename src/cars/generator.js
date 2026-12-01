@@ -161,7 +161,7 @@ export function buildCar(def, paintHex) {
     keep.push(f);
   }
   fs = keep;
-  const step = soft > 0 ? (lod ? 0.1 : quality === 'low' ? 0.045 : quality === 'ultra' ? 0.014 : 0.022) : 0.2;
+  const step = soft > 0 ? (lod ? 0.1 : quality === 'low' ? 0.045 : quality === 'ultra' ? 0.014 : 0.022) : 0.06;
   const dense = [];
   for (let i = 0; i < fs.length; i++) {
     dense.push(fs[i]);
@@ -207,18 +207,28 @@ export function buildCar(def, paintHex) {
     geo.quad(mir(a0), mir(b0), mir(b1), mir(a1), col);
   };
   // rounder version of a cross-section: an extra point curved in between each pair
-  const ringFine = (f) => {
-    const R = ring(f), out = [];
-    for (let i = 0; i < 9; i++) {
-      const p0 = R[Math.max(0, i - 1)], p1 = R[i], p2 = R[i + 1], p3 = R[Math.min(9, i + 2)];
+  // Rounder version of a cross-section: each pass adds a curved point between every
+  // pair, so the wings, roof and sides are smooth curves instead of flat facets.
+  // Low graphics and traffic use one pass, everything else two.
+  const SUB = lod || quality === 'low' ? 2 : 4;
+  const round = Math.max(soft, 0.4) * 0.9; // even boxy cars get softened edges
+  const refine = (R, straightFrom) => {
+    const n = R.length - 1, out = [];
+    for (let i = 0; i < n; i++) {
+      const p0 = R[Math.max(0, i - 1)], p1 = R[i], p2 = R[i + 1], p3 = R[Math.min(n, i + 2)];
       out.push(p1);
       const lx = (p1[0] + p2[0]) / 2, ly = (p1[1] + p2[1]) / 2;
       const cx = (-p0[0] + 9 * p1[0] + 9 * p2[0] - p3[0]) / 16, cy = (-p0[1] + 9 * p1[1] + 9 * p2[1] - p3[1]) / 16;
-      const t = i >= 7 ? 0 : soft * 0.9;
+      const t = i >= straightFrom ? 0 : round;
       out.push([lx + (cx - lx) * t, ly + (cy - ly) * t, p1[2]]);
     }
-    out.push(R[9]);
+    out.push(R[n]);
     return out;
+  };
+  const ringFine = (f) => {
+    let R = refine(ring(f), 7);
+    if (SUB === 4) R = refine(R, 14);
+    return R;
   };
   const rings = fs.map(ringFine);
   const stripe = d.stripe != null ? rgb(d.stripe) : null;
@@ -246,19 +256,19 @@ export function buildCar(def, paintHex) {
       if (k === 6 && d.lower != null) col = lower;
       if (k === 7) col = d.lower != null ? lower : shade(paint, 0.9);
       if (k === 8) col = DARK;
-      for (const q of [2 * k, 2 * k + 1]) quadBoth(col === GLASS ? gl : g, A[q], A[q + 1], B[q + 1], B[q], col);
+      for (let q = k * SUB; q < (k + 1) * SUB; q++) quadBoth(col === GLASS ? gl : g, A[q], A[q + 1], B[q + 1], B[q], col);
       // headlining under the roof so the sky does not show through it
       if (cabin && !F1 && !screen && !rear && k <= 2 && col !== GLASS && quality !== 'low' && !lod) {
         const dn = (q) => [q[0], q[1] - 0.025, q[2]];
-        for (const q of [2 * k, 2 * k + 1]) quadBoth(x, dn(B[q]), dn(B[q + 1]), dn(A[q + 1]), dn(A[q]), DARK);
+        for (let q = k * SUB; q < (k + 1) * SUB; q++) quadBoth(x, dn(B[q]), dn(B[q + 1]), dn(A[q + 1]), dn(A[q]), DARK);
       }
     }
   }
   // nose and tail faces
   const cap = (R, frontFace) => {
-    const c = [0, (R[0][1] + R[18][1]) / 2, R[0][2]];
-    for (let k = 0; k < 18; k++) {
-      const col = k >= 12 ? TRIM : paint;
+    const c = [0, (R[0][1] + R[9 * SUB][1]) / 2, R[0][2]];
+    for (let k = 0; k < 9 * SUB; k++) {
+      const col = k >= 6 * SUB ? TRIM : paint;
       if (frontFace) { g.tri(c, R[k + 1], R[k], col); g.tri(c, mir(R[k]), mir(R[k + 1]), col); }
       else { g.tri(c, R[k], R[k + 1], col); g.tri(c, mir(R[k + 1]), mir(R[k]), col); }
     }
@@ -272,7 +282,7 @@ export function buildCar(def, paintHex) {
   // a thin line across the side panels (door edges, pillars)
   const seam = (f, k0, k1, col, wide = 0.008, lift = 0.006) => {
     const A = ringFine(f), B = ringFine(f + (wide / L) * 1.6);
-    for (let k = k0 * 2; k < k1 * 2; k++) {
+    for (let k = k0 * SUB; k < k1 * SUB; k++) {
       const o = (p) => [p[0] + lift, p[1], p[2]];
       quadBoth(x, o(A[k]), o(A[k + 1]), o(B[k + 1]), o(B[k]), col);
     }

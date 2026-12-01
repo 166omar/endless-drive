@@ -121,6 +121,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .urow .pips{color:var(--accent);letter-spacing:3px;font-size:13px;margin-top:4px}
 .urow .btn{flex:none;min-width:104px;font-variant-numeric:tabular-nums}
 .urow .btn[disabled]{opacity:.45}
+#carSearch,.coderow input{height:40px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font:inherit;padding:0 12px;user-select:text;-webkit-user-select:text;touch-action:auto;min-width:0}
+#carSearch{flex:none;width:100%}
+#carSearch::placeholder,.coderow input::placeholder{color:var(--dim)}
+.coderow{display:flex;gap:8px}
+.coderow input{flex:1;text-transform:uppercase}
+.xp{margin:0 0 10px;color:var(--dim);font-size:14px;line-height:1.45}
+.xmsg{min-height:20px;font-size:13px;color:#ff7468}
+.xmsg.ok{color:#8be28f}
+.btn[disabled]{opacity:.45}
+.car .lk{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 .mapbtn{justify-content:space-between}
 .mapbtn small{color:var(--dim);font-weight:500;font-size:12px}
 .mapbtn.on{border-color:var(--accent);background:rgba(255,176,32,.12)}
@@ -167,6 +177,7 @@ body.touch #hint{display:none}
 
 <div id="cars" class="screen">
   <div class="panel">
+    <input id="carSearch" type="search" placeholder="Search all cars" autocomplete="off" aria-label="Search all cars">
     <div class="tabs" id="catTabs"></div>
     <div class="tabs small" id="brandTabs"></div>
     <div id="carList"></div>
@@ -222,6 +233,12 @@ body.touch #hint{display:none}
 <div id="maps" class="sheet"><div class="box"><h3>Choose a map</h3><div class="stack" id="mapList"></div><div class="foot"><button class="btn primary" id="mapDone">Done</button></div></div></div>
 
 <div id="upg" class="sheet"><div class="box"><h3>Upgrades</h3><div class="bank"><span id="uCar"></span><b id="uBank"></b></div><div id="uList"></div><div class="foot"><button class="btn primary" id="uDone">Done</button></div></div></div>
+
+<div id="unlock" class="sheet"><div class="box"><h3 id="xTitle"></h3><p class="xp" id="xText"></p><div class="bank"><span>Your bank</span><b id="xBank"></b></div>
+  <div class="stack"><button class="btn primary" id="xBuy"></button>
+  <div class="coderow"><input id="xCode" type="text" placeholder="Special code" autocomplete="off" autocapitalize="characters" maxlength="24" aria-label="Special code"><button class="btn" id="xUse">Use code</button></div>
+  <div class="xmsg" id="xMsg" role="status"></div></div>
+  <div class="foot"><button class="btn" id="xClose">Close</button></div></div></div>
 
 <div id="rotate">Turn your phone sideways to drive.</div>
 <div id="update"><span>A new version is ready.</span><button class="btn primary" id="updYes">Update</button><button class="btn" id="updNo">Later</button></div>

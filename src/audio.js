@@ -40,6 +40,7 @@ export const ENGINES = {
   f12: { name: 'Racing 12 cylinder', fire: banks(12), idle: 2500, red: 13000, kc: 20, f: [[560, 6], [2700, 9]], turbo: 0, rasp: 1 },
   f10: { name: 'Racing V10', fire: banks(10), idle: 3500, red: 18500, kc: 22, f: [[650, 6], [3200, 10]], turbo: 0, rasp: 1 },
   f6: { name: 'Racing V6 turbo hybrid', fire: banks(6), idle: 3500, red: 12500, kc: 10, f: [[330, 6], [1400, 4]], turbo: 1, rasp: 0.55, quiet: 0.85 },
+  jet: { name: 'Twin turbine', fire: [even(24)], idle: 3000, red: 16000, kc: 20, f: [[700, 6], [3000, 8]], turbo: 1, rasp: 0.6 },
   ev: { name: 'Electric', ev: true },
 };
 

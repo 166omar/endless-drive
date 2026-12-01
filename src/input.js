@@ -7,6 +7,7 @@ export let usingTouch = false;
 
 export function initInput(onKey) {
   addEventListener('keydown', (e) => {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; // typing in a box, not driving
     if (e.repeat) return;
     keys.add(e.code);
     if (onKey) onKey(e.code);
