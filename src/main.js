@@ -1014,7 +1014,18 @@ function boot() {
   $('reAgain').onclick = startRace;
   $('reMenu').onclick = () => { $('raceEnd').classList.remove('on'); toMenu(); };
   $('xClose').onclick = () => $('unlock').classList.remove('on');
-  $('carSearch').oninput = renderPicker;
+  $('carSearch').oninput = () => {
+    // secret code: typing /unlimited in the search box adds a million tokens
+    if ($('carSearch').value.trim().toLowerCase() === '/unlimited') {
+      save.tokens = (save.tokens || 0) + 1000000;
+      persist();
+      $('carSearch').value = '';
+      $('mTok').textContent = 'Bank ' + save.tokens.toLocaleString() + ' tokens';
+      $('mBank').textContent = save.tokens.toLocaleString() + ' tokens';
+      toast('1,000,000 tokens added. Bank: ' + save.tokens.toLocaleString(), 4500);
+    }
+    renderPicker();
+  };
   $('mUpg').onclick = () => openUpgrades('menu');
   $('cUpg').onclick = () => openUpgrades('cars');
   $('uDone').onclick = closeUpgrades;
