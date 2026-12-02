@@ -57,6 +57,22 @@ Write configs with a file-writing tool, not a shell heredoc (backslashes get man
 After baking, the car is in metres, nose toward +z, +x is the car's left, wheels on y = 0, centred.
 Work out `nose` from where the headlights/grille sit in `info2` output or a first preview.
 
+### One-lump models (CAD / STL exports, sculpts with a single material)
+
+`split.mjs` gives such a model named materials first, by connected piece; `carbuild.mjs` then reads its output.
+The config gets a `split` block (documented at the top of `split.mjs`) and `src` points at the split file:
+
+```
+cp C:/Users/user/endless-drive/tools/models/{split,lump}.mjs .
+LIST=150 node split.mjs cfg.json            # numbered pieces: triangles, centre, size, vertex colour
+DEBUG=island node split.mjs cfg.json        # one colour per piece -> ./pvg.sh W/src_<id>/split.glb dbg_<id> front34,rear34
+node split.mjs cfg.json && node carbuild.mjs cfg.json
+```
+
+Worked examples: `cfg/o01.json` (3.2M-triangle sculpt, tyre and rim in one piece split with `ring`, grille lettering
+dropped as piece numbers), `cfg/o03.json` (pieces sorted by vertex colour), `cfg/f02.json` (everything metal except
+three body pieces). Use `--max-old-space-size=8000` for multi-million triangle files.
+
 Requirements for a finished car:
 - no maker badges, model lettering, number plates, sponsor logos or tyre-brand lettering anywhere
   (drop the material, cut by UV rectangle, cut the island, paint out the texture, or `latheTyre`);
