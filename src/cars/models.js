@@ -26,6 +26,7 @@ function gltfLoader() {
 
 const BADGE = /logo|badge|emblem|brand|decal_?logo|licen[cs]e_?plate_?text/i;
 const WHEEL = /wheel|tyre|tire|rim(?![a-z])/i;
+const CALIPER = /caliper|calliper|brake/i;
 const PAINT = /paint|carpaint|body(?!.*glass)|coque|karosserie/i;
 
 // entry = manifest row, def = the car's own measurements, paintHex = chosen colour or null
@@ -123,7 +124,7 @@ export async function loadCarModel(entry, def, paintHex, env) {
   const walk = (o) => { if (o !== src && o.visible && pick(o)) { found.push(o); return; } for (const ch of o.children) walk(ch); };
   walk(src);
   if (found.length >= 2 && entry.wheels !== false) {
-    const corners = new Map();
+    const corners = new Map(), calipers = [];
     for (const o of found) {
       const b = new THREE.Box3().setFromObject(o);
       if (b.isEmpty()) continue;
@@ -154,8 +155,33 @@ export async function loadCarModel(entry, def, paintHex, env) {
       pivot.updateMatrixWorld(true);
       for (const o of cn.parts) spinner.attach(o);
       // stand every wheel on the ground: some models leave a wheel a few centimetres in the air or sunk
-      if (entry.groundWheels !== false) pivot.position.y = sz.y / 2;
-      wheels.push({ pivot, spinner, front: key[1] === 'F', r: Math.max(0.2, sz.y / 2), left: key[0] === 'L' });
+      // brake calipers sitting inside this wheel follow it (steering, suspension) without spinning
+      const near = cn.box.clone().expandByScalar(0.03);
+      src.traverse((o) => {
+        if (!o.isMesh || !o.visible || !CALIPER.test(o.name || '') || /light|lamp|glass/i.test(o.name || '')) return;
+        const ob = new THREE.Box3().setFromObject(o);
+        if (!ob.isEmpty() && near.containsPoint(ob.getCenter(new THREE.Vector3()))) calipers.push([pivot, o]);
+      });
+      const w = { pivot, spinner, front: key[1] === 'F', r: Math.max(0.2, sz.y / 2), left: key[0] === 'L', cx: cc.x, cz: cc.z, top: cc.y + sz.y / 2, wid: sz.x, arch: Infinity };
+      wheels.push(w);
+      if (entry.groundWheels !== false) w.lower = sz.y / 2 - pivot.position.y; // applied after the arch is measured
+    }
+    for (const [pivot, o] of calipers) pivot.attach(o);
+    // room above each tyre: the lowest piece of body straight over the wheel. The wheel may rise only that far,
+    // so a hard bump or lean cannot push the tyre through the fender.
+    const cornerW = wheels.filter((w) => w.cx != null), v = new THREE.Vector3();
+    if (cornerW.length) src.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      const P = o.geometry.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        for (const w of cornerW) if (v.y > w.top - w.r * 0.25 && v.y < w.arch && Math.abs(v.x - w.cx) < w.wid * 0.35 && Math.abs(v.z - w.cz) < w.r * 0.35) w.arch = v.y;
+      }
+    });
+    for (const w of cornerW) {
+      // stand every wheel on the ground: some models leave a wheel a few centimetres in the air or sunk
+      if (w.lower != null) { w.pivot.position.y += w.lower; w.top += w.lower; }
+      w.up = isFinite(w.arch) ? Math.max(0.03, w.arch - w.top - 0.01) : undefined;
     }
   }
 

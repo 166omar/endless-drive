@@ -66,7 +66,8 @@ export function applySuspension(s, visual, baseY, slopePitch, yaw) {
   visual.position.y = baseY + s.z;
   visual.rotation.set(slopePitch - s.p, yaw, s.r);
   const t = s.spec.travel;
-  for (const c of s.corners) c.w.pivot.position.y = c.w.baseY + clamp(c.xc, -t, t);
+  // c.w.up: room above the tyre on real models (see models.js); the wheel never rises past it
+  for (const c of s.corners) c.w.pivot.position.y = c.w.baseY + clamp(c.xc, -t, Math.min(t, c.w.up ?? t));
 }
 
 export function restWheels(visual) {

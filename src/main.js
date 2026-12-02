@@ -636,7 +636,8 @@ function stepDrive(dt) {
     // spoked wheel strobes and seems to stand still or run backwards at high speed.
     w.spin = ((w.spin || 0) + clamp((car.v * dt) / w.r, -0.55, 0.55)) % (Math.PI * 2);
     w.spinner.rotation.x = w.spin;
-    if (w.front) w.pivot.rotation.y = car.steer;
+    // real models have tight wheel arches: past about 18 degrees the tyre swings out through the fender
+    if (w.front) w.pivot.rotation.y = visual.userData.model ? clamp(car.steer, -0.32, 0.32) : car.steer;
   }
   visual.userData.brakeMat.color.setHex(car.braking ? 0xff2a2a : 0x8a1010);
   blob.visible = !SHADOWS;
