@@ -1,0 +1,29 @@
+{
+  "credit": "F1 Mercedes W13 Concept by Nick Broad (nickbroad), CC BY 4.0, https://sketchfab.com/3d-models/b9e85594aec847f78883343d67ee97fb",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_f05/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/f05.glb",
+  "length": 5.5,
+  "nose": "-z",
+  "paint": "^Body_Main$",
+  "paintColor": [0.006, 0.015, 0.08],
+  "glass": "^Glass$",
+  "tyre": "^Tyre$",
+  "wheelParts": "^(Body_Wings|Titanium|Details|BlackHole)$",
+  "texBlank": {
+    "^Tyre$": { "fill": [11, 11, 11], "rects": [[0, 0, 548, 1024]] },
+    "^Details$": { "fill": [12, 12, 12], "rects": [[612, 484, 200, 54]] },
+    "^Body_Wings$": {
+      "fill": [6, 7, 7],
+      "rects": [[0, 0, 1024, 300], [0, 300, 779, 724], [975, 300, 49, 724], [779, 436, 196, 588]]
+    }
+  },
+  "mat": {
+    "^Body_Wings$": { "metal": 0.3, "rough": 0.35 }
+  },
+  "simplify": {
+    "^Carbon_Fiber$": 0.6,
+    "^Details$": 0.65,
+    "^Titanium$": 0.6,
+    "^GlassLight$": 0.5
+  }
+}
