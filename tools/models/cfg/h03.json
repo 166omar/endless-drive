@@ -1,0 +1,30 @@
+{
+  "credit": "Free Bugatti Chiron by ALIEEEN, CC BY 4.0, https://sketchfab.com/3d-models/374890e62c5a44e9a739ca638b6e0a18",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_h03/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/h03.glb",
+  "length": 4.79,
+  "nose": "+x",
+  "paint": "^Body$",
+  "glass": "^Windshield$",
+  "lampGlass": "^(Glass|Headlight_glass)$",
+  "drop": "^Logo$",
+  "tyre": "^Tire$",
+  "wheelParts": "^(Rims|Brake_rotor)$",
+  "islandCuts": [
+    ["^Silver$", 0, 0.777, -2.327, 0.03, 0.1]
+  ],
+  "texBlank": {
+    "^Rims$": { "rects": [[482, 434, 58, 56]], "fill": [6, 74, 145] },
+    "^Speedo$": { "rects": [[0, 0, 1024, 1024]], "fill": [12, 12, 14] }
+  },
+  "simplify": {
+    "^Caliper$": 0.35,
+    "^Rims$": 0.7,
+    "^Brake_rotor$": 0.5,
+    "^Headlights$": 0.6,
+    "^Glass$": 0.5,
+    "^(Interior_1|Interior_1_Darker|Interior_3)$": 0.5,
+    "^seats$": 0.6,
+    "^Plastic$": 0.7
+  }
+}

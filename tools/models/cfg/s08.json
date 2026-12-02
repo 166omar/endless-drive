@@ -1,0 +1,22 @@
+{
+  "credit": "2005 Porsche Carrera GT by koyd, CC BY 4.0, https://sketchfab.com/3d-models/0920bd50e34041269a6c5144eb1016e6",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s08/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/s08.glb",
+  "length": 4.61,
+  "nose": "-z",
+  "paint": "^Union5Mtl$",
+  "glass": "^Union20Mtl$",
+  "lampGlass": "^Union14Mtl$",
+  "tyre": "^Union1Mtl$",
+  "wheelParts": "^Union2Mtl$",
+  "islandCuts": [
+    ["^Union2Mtl$", 0.053, 0.662, -2.229, 0.03, 0.3],
+    ["^Union2Mtl$", -0.128, 0.661, -2.231, 0.03, 0.1],
+    ["^Union2Mtl$", -0.186, 0.660, -2.230, 0.03, 0.1],
+    ["^Union1Mtl$", 0.522, 0.409, -2.224, 0.03, 0.15],
+    ["^Union1Mtl$", -0.554, 0.409, -2.223, 0.03, 0.15],
+    ["^Union1Mtl$", 0.882, 0.894, 0.445, 0.03, 0.25],
+    ["^Union1Mtl$", -0.894, 0.898, 0.372, 0.03, 0.25],
+    ["^Union1Mtl$", -0.017, 0.996, 0.342, 0.03, 0.25]
+  ]
+}

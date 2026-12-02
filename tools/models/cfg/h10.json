@@ -1,0 +1,12 @@
+{
+  "credit": "Rimac Nevera by 3dblender_1, CC BY 4.0, https://sketchfab.com/3d-models/a56cbbb94174426c8011031ca6ca24ac",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_h10/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/h10.glb",
+  "length": 4.75,
+  "nose": "+z",
+  "paint": "^Material[.]003$",
+  "glass": "^glass$",
+  "drop": "^(nevera|image_5)$",
+  "tyre": "^tyre$",
+  "wheelParts": "^(Material[.]01[78]|BrakeDisk_Mat1)$"
+}

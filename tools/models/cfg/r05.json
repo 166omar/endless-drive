@@ -1,0 +1,21 @@
+{
+  "credit": "Lancia Stratos HF - Rally - Alitalia Livery by James Slater (JamesSlater), CC BY 4.0, https://sketchfab.com/3d-models/76dfbe905346419d817fa03d1e46e547",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_r05/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/r05.glb",
+  "length": 3.71,
+  "nose": "-x",
+  "paint": "^bodywork$",
+  "paintColor": [0.9, 0.9, 0.88],
+  "glass": "^glass$",
+  "tyre": "^tyre$",
+  "wheelParts": "^mechanical$",
+  "islandCuts": [
+    ["^mechanical$", -0.002, 0.255, -1.437, 0.03, 0.5]
+  ],
+  "texBlank": {
+    "^mechanical$": { "rects": [[984, 126, 40, 18]], "fill": [37, 37, 39] }
+  },
+  "simplify": {
+    "^mechanical$": 0.62
+  }
+}

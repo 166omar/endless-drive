@@ -1,0 +1,37 @@
+{
+  "credit": "Mitsubishi Lancer Evolution VI by KYV_JERZY (jerzye), CC BY 4.0, https://sketchfab.com/3d-models/8e2288bfe97e49e38dfe0250f8a1ab1f",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_r02/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/r02.glb",
+  "length": 4.35,
+  "nose": "-x",
+  "paint": "^(car_paint|handle)$",
+  "glass": "^Glass$",
+  "lampGlass": "^Glass[.]004$",
+  "drop": "^(Material[.]007|Untitled-2_copy|absurd|lancer|Material[.]017|Material[.]018|Material[.]033)$",
+  "tyre": "^kolesa$",
+  "wheelParts": "^(Material[.]022|Material[.]016|Material[.]023|chrome[.]002)$",
+  "latheTyre": true,
+  "texSize": 512,
+  "mat": {
+    "^otrazhatel$": { "color": [0.8, 0.8, 0.82], "metal": 1, "rough": 0.12 },
+    "^Material[.]019$": { "color": [0.55, 0.55, 0.57], "metal": 0.9, "rough": 0.2 },
+    "^BACK$": { "emissive": [0, 0, 0] },
+    "^POVOROT$": { "emissive": [0, 0, 0] },
+    "^STOP$": { "emissive": [0.06, 0, 0] }
+  },
+  "simplify": {
+    "^car_paint$": [0.16, 0.005],
+    "^handle$": "sloppy:600",
+    "^Material[.]015$": "sloppy:1500",
+    "^vstavka_obves_black[.]001$": "sloppy:1500",
+    "^rezina_and_plastik$": "sloppy:5000",
+    "^Material[.]026$": "sloppy:2500",
+    "^Material[.]003$": 1,
+    "^Material[.]028$": "sloppy:1500",
+    "^Material$": "sloppy:4000",
+    "^Material[.]029$": "sloppy:1200",
+    "^Glass$": 0.15,
+    "^Material[.]022$": 0.12,
+    "*": 0.15
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "credit": "Lamborghini Aventador SVJ SDC ( FREE ) by SDC PERFORMANCE (Lambo_SC04), CC BY 4.0, https://sketchfab.com/3d-models/784e4656aca649cca55d6b18740a19b2",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s04/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/s04.glb",
+  "length": 4.94,
+  "nose": "+z",
+  "paint": "^CARROSSERIE$",
+  "glass": "^GLASS$",
+  "lampGlass": "^GlassLights$",
+  "drop": "^(MetalGoldenLogo|Material[.]00[123])$",
+  "tyre": "^WheelTireBump$",
+  "wheelParts": "^(WheelMetalBlack|Material[.]00[56]|material_0)$",
+  "islandCuts": [
+    ["^Aluminum$", 0, 0.82, -2.33, 0.13, 0.25]
+  ],
+  "mat": {
+    "^(Material[.]004|MetalRedEngine)$": { "color": [0.035, 0.035, 0.04], "metal": 0.3, "rough": 0.35 }
+  },
+  "simplify": {
+    "^CARBONE$": 0.1,
+    "^Chrome$": 0.12,
+    "^WheelMetalBlack$": 0.15,
+    "^GlassRedLights$": 0.08,
+    "^GlassWhite$": "sloppy:1500",
+    "^Aluminum$": 0.3,
+    "^Material[.]005$": 0.2,
+    "^material_0$": 0.2,
+    "^CARROSSERIE$": 0.5,
+    "*": 0.5
+  }
+}

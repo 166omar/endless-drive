@@ -1,0 +1,41 @@
+{
+  "credit": "Formula 1 || Lotus 49c by dark_igorek, CC BY 4.0, https://sketchfab.com/3d-models/d08e707e8d4442469f3bfacd5d5d3441",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_f01/src_pre.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/f01.glb",
+  "length": 4.0,
+  "nose": "-z",
+  "paint": "^main_body$",
+  "paintColor": [0.03, 0.23, 0.1],
+  "glass": "^glass$",
+  "tyre": "^tyre_rubber$",
+  "wheelParts": "^(wheelbase|bolts)$",
+  "texSize": 512,
+  "texBlank": {
+    "^wheelbase$": {
+      "fill": [26, 26, 26],
+      "rects": [
+        [524, 228, 24, 22],
+        [543, 240, 44, 19],
+        [580, 230, 44, 23],
+        [126, 838, 28, 19],
+        [150, 844, 50, 19],
+        [194, 836, 34, 21]
+      ]
+    },
+    "^cabin$": {
+      "fill": [74, 84, 92],
+      "rects": [
+        [343, 947, 35, 35]
+      ]
+    }
+  },
+  "simplify": {
+    "^wheelbase$": 0.25,
+    "^tyre_rubber$": 0.6,
+    "^engiegearbox$": 0.17,
+    "^bolts$": "sloppy:4000",
+    "^cable_and_pipe$": 0.2,
+    "^main_body$": 0.6,
+    "^cabin$": 0.25
+  }
+}

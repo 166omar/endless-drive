@@ -1,0 +1,52 @@
+{
+  "credit": "McLaren 720s Spider by Mpgs.studio3DModels (mpgs.studio), CC BY 4.0, https://sketchfab.com/3d-models/e820cf40821940bcafebf24bec693d16",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s09/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/s09.glb",
+  "length": 4.54,
+  "nose": "+z",
+  "paint": "^Car_Paint$",
+  "glass": "^(Glass|Car_windshield_glass)$",
+  "drop": "^(chrome_ambiant_lights|glass|Material[.]002)$",
+  "dropNodes": "^Object_(8|30|32|34|39|57|66|67|69)$",
+  "tyre": "^Tire$",
+  "wheelParts": "^(11_Break_Disc[.]001|Carbon_Fiber_Procedural)$",
+  "latheTyre": true,
+  "simplify": {
+    "^Car_Paint$": 0.13,
+    "^Carbon_Fiber_Procedural$": [
+      0.035,
+      0.04
+    ],
+    "^Car_leather_red[.]001$": [
+      0.03,
+      0.05
+    ],
+    "^Carbon_Fiber_04$": [
+      0.05,
+      0.05
+    ],
+    "^Car_chrome$": [
+      0.04,
+      0.05
+    ],
+    "^Car_plastic_dark$": [
+      0.06,
+      0.04
+    ],
+    "^11_Break_Disc[.]001$": "sloppy:500",
+    "^Leather_Small_pads[.]001$": "sloppy:1000",
+    "^Non_Woven_Textile$": "sloppy:1500",
+    "^Rubber_01$": 0.04,
+    "^Glass$": 0.2,
+    "^Brushed_Aluminium$": "sloppy:800",
+    "^Brushed_Aluminium_Dark$": "sloppy:400",
+    "^Glass_dark$": 0.2,
+    "^Car_windshield_glass[.]00[12]$": 0.12,
+    "^mirrors$": 0.2,
+    "^None$": [
+      0.2,
+      0.05
+    ],
+    "*": 0.4
+  }
+}

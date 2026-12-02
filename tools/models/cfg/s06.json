@@ -1,0 +1,21 @@
+{
+  "credit": "Lamborghini Countach LP400 by Chrisaelus (chrisaelus), CC BY 4.0, https://sketchfab.com/3d-models/cef185a8cd654827b5831f8cbff04ae2",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s06/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/s06.glb",
+  "length": 4.14,
+  "nose": "+z",
+  "paint": "^Car_paint$",
+  "glass": "^Dark_Tint_Glass$",
+  "drop": "^(Lamborghini_Logo[.]svg.*|black|Material[.]003)$",
+  "tyre": "^Tire_Rubber$",
+  "wheelParts": "^Tire_Rims$",
+  "latheTyre": true,
+  "simplify": {
+    "^Tire_Rims$": 0.16,
+    "^Engine[.]002$": 0.15,
+    "^Engine[.]001$": 0.3,
+    "^Engine$": 0.3,
+    "^Car_paint$": 0.5,
+    "*": 0.5
+  }
+}

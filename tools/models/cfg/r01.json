@@ -1,0 +1,37 @@
+{
+  "credit": "Subaru Impreza by SpatialNeglect (jeandiz), CC BY-NC 4.0, https://sketchfab.com/3d-models/7fb4298d5d8f4185b25bb2c43d7f3787",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_r01/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/r01.glb",
+  "length": 4.34,
+  "nose": "+z",
+  "paint": "^livery$",
+  "glass": "^glass$",
+  "drop": "^licence_plate$",
+  "tyre": "^wheel$",
+  "wheelParts": "^disc$",
+  "islandCuts": [
+    ["^livery$", 0, 0.627, 2.014, 0.03, 0.15]
+  ],
+  "texBlank": {
+    "^caliper$": {
+      "rects": [
+        [303, 408, 24, 48],
+        [272, 540, 26, 64]
+      ],
+      "fill": [104, 44, 41]
+    }
+  },
+  "mat": {
+    "^bottom$": { "noTexture": true, "color": [0.035, 0.035, 0.038], "metal": 0, "rough": 0.85 },
+    "^livery$": { "emissive": [0, 0, 0] },
+    "^taillight$": { "emissive": [0.04, 0.04, 0.04] },
+    "^headlights$": { "emissive": [0.15, 0.15, 0.15] }
+  },
+  "simplify": {
+    "^caliper$": "sloppy:4000",
+    "^susp$": "sloppy:1500",
+    "^livery$": 0.85,
+    "^wheel$": 0.6,
+    "*": 0.7
+  }
+}

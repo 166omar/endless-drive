@@ -1,0 +1,20 @@
+{
+  "credit": "Mercedes-Benz G-Class G63 AMG by pranav27 (pranav27), CC BY 4.0, https://sketchfab.com/3d-models/fa70ea228e5749c2b4951a895385b055",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o05/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/o05.glb",
+  "length": 4.87,
+  "nose": "+z",
+  "paint": "^jeep__paint$",
+  "paintColor": [0.16, 0.17, 0.2],
+  "drop": "^logo$",
+  "lampGlass": "^back_light_transparent$",
+  "tyre": "^Elastic_Rubber$",
+  "wheelParts": "^(silver_rim|rim_black|front)$",
+  "mat": {
+    "^mirror$": { "color": [0.02, 0.022, 0.025], "metal": 0.0, "rough": 0.05 },
+    "^grill$": { "color": [0.012, 0.012, 0.013], "metal": 0.3, "rough": 0.55 }
+  },
+  "simplify": {
+    "^grill$": "sloppy:30000"
+  }
+}

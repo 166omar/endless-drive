@@ -1,0 +1,33 @@
+{
+  "credit": "FREE Lancia Delta HF Integrale evo 2 by TARANTULA (begemot.988888), CC BY 4.0, https://sketchfab.com/3d-models/85614131e0dc4613a948472aaa935fc7",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_r06/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/r06.glb",
+  "length": 3.9,
+  "nose": "+z",
+  "paint": "^Paint$",
+  "glass": "^glass$",
+  "drop": "^(Logo|Legend|Legion|Red_Suns|Number|Shield_2|rim_2)$",
+  "tyre": "^Tire$",
+  "wheelParts": "^(material|Black)$",
+  "latheTyre": true,
+  "texSize": 512,
+  "texBlank": {
+    "^material$": {
+      "rects": [
+        [905, 840, 119, 125]
+      ],
+      "fill": [66, 65, 64]
+    }
+  },
+  "mat": {
+    "^material$": { "metal": 0.6, "rough": 0.45 },
+    "^Light$": { "noTexture": true, "color": [0.9, 0.92, 0.95, 0.12] }
+  },
+  "simplify": {
+    "^material$": 0.35,
+    "^detail_1$": 0.42,
+    "^Chrome_Detail$": 0.5,
+    "^Paint$": 0.72,
+    "*": 0.7
+  }
+}

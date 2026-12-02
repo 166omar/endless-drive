@@ -1,0 +1,41 @@
+{
+  "credit": "FREE - McLaren P1 MSO by bohmerang, CC BY-NC-SA 4.0, https://sketchfab.com/3d-models/c7687064e08c4be9a0af88e98bcf0a8e",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_h09/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/h09.glb",
+  "length": 4.59,
+  "nose": "+z",
+  "paint": "^WhitePaintjob$",
+  "glass": "^Glass$",
+  "drop": "^(Details|Decals|Stitchwork|Plate|tires2)$",
+  "dropNodes": "^Object_17$",
+  "tyre": "^tires$",
+  "wheelParts": "^(Rims|BrakeDisk)$",
+  "latheTyre": true,
+  "copyWheels": "left",
+  "texBlank": {
+    "^Brakes$": { "rects": [[78, 3, 95, 30, [33, 33, 33]], [318, 3, 95, 30, [28, 28, 28]], [214, 43, 32, 20, [8, 8, 8]]] },
+    "^Rims$": { "rects": [[422, 0, 90, 92, [38, 38, 38]], [235, 236, 43, 42, [38, 40, 38]]] }
+  },
+  "mat": {
+    "^Blue$": { "color": [0.035, 0.035, 0.04], "metal": 0.2, "rough": 0.55 }
+  },
+  "simplify": {
+    "^WhitePaintjob$": 0.7,
+    "^Blue$": 0.2,
+    "^Black$": "sloppy:10000",
+    "^Carbon1$": 0.12,
+    "^Engine4$": "sloppy:1500",
+    "^Engine1$": "sloppy:800",
+    "^Engine3$": "sloppy:800",
+    "^Engine2$": "sloppy:600",
+    "^Interior$": 0.15,
+    "^Mirror$": 0.2,
+    "^Glossy$": 0.2,
+    "^Plastics$": 0.25,
+    "^Rims$": [0.4, 0.04],
+    "^Pipes$": 0.3,
+    "^Carbon$": 0.4,
+    "^Mechanicals$": 0.4,
+    "*": 0.5
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "credit": "Ford GT 2006 by Pooya_dh, CC BY-NC 4.0, https://sketchfab.com/3d-models/ee5db1918a2b4c8cbe0388b67dee4b17",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s10/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/s10.glb",
+  "length": 4.78,
+  "nose": "+z",
+  "paint": "^Body$",
+  "glass": "^Glass$",
+  "drop": "^(Logo_Farmoon|Material[.]002|Material[.]003|Material|2011_06)$",
+  "tyre": "^bfgoodri$",
+  "wheelParts": "^(Metal_Ring|Disk)$",
+  "latheTyre": true,
+  "texSize": 512,
+  "texBlank": {
+    "^Speedmeter_1$": { "rects": [[90, 31, 10, 8], [100, 29, 12, 8], [112, 27, 32, 9], [144, 29, 12, 8], [156, 31, 12, 8]], "fill": [0, 0, 0] },
+    "^Speedmeter_2$": { "rects": [[90, 31, 10, 8], [100, 29, 12, 8], [112, 27, 32, 9], [144, 29, 12, 8], [156, 31, 12, 8]], "fill": [0, 0, 0] }
+  },
+  "mat": {
+    "^Side_Texture$": { "color": [0.8, 0.8, 0.8], "noTexture": true }
+  },
+  "simplify": {
+    "^Body$": 0.5,
+    "^Metal_Ring$": 0.25,
+    "^Metal$": 0.22,
+    "^Interior_Silver$": "sloppy:2000",
+    "^Black_Metal$": 0.3,
+    "^Farmoon_Charm$": "sloppy:2000",
+    "^Black$": 0.4,
+    "^Glass$": 0.5,
+    "^White_Body$": 0.6,
+    "^(White_Light|Red_Light)$": 0.4,
+    "^Seat$": "sloppy:3000",
+    "^Seat_2$": "sloppy:1000",
+    "^(Breake|Disk)$": 0.3,
+    "*": 0.5
+  }
+}
