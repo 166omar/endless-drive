@@ -34,13 +34,14 @@ const PAINT = /paint|carpaint|body(?!.*glass)|coque|karosserie/i;
 let ownEnv = null;
 function skyEnv() {
   if (ownEnv) return ownEnv;
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  // a photo-studio look: bright ceiling with light panels, grey walls, dark floor
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
   const x = cv.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, '#6f9fd8'); g.addColorStop(0.45, '#cfe0f0'); g.addColorStop(0.5, '#8a8f86'); g.addColorStop(1, '#2a2d2e');
-  x.fillStyle = g; x.fillRect(0, 0, 256, 128);
-  x.fillStyle = 'rgba(255,255,255,.6)';
-  for (const [cx, cy, w, h] of [[40, 30, 50, 10], [110, 22, 64, 12], [190, 36, 52, 10]]) { x.beginPath(); x.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2); x.fill(); }
+  const g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.18, '#e9edf2'); g.addColorStop(0.42, '#aab2bd'); g.addColorStop(0.5, '#5a6068'); g.addColorStop(0.56, '#2c2f33'); g.addColorStop(1, '#111214');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+  x.fillStyle = '#ffffff';
+  for (const [a, b, w, h] of [[60, 40, 90, 26], [220, 30, 120, 30], [400, 44, 80, 24]]) x.fillRect(a, b, w, h);
   ownEnv = new THREE.CanvasTexture(cv);
   ownEnv.mapping = THREE.EquirectangularReflectionMapping;
   ownEnv.colorSpace = THREE.SRGBColorSpace;
@@ -84,7 +85,7 @@ export async function loadCarModel(entry, def, paintHex, env) {
   // 3) hide badges, recolour the paint
   const hide = (entry.hide || []).map((s) => s.toLowerCase());
   const paintNames = (entry.paint || []).map((s) => s.toLowerCase());
-  const painted = new Map();
+  const painted = new Map(), fin = entry.finish || null;
   let tris = 0;
   src.traverse((o) => {
     const name = (o.name || '').toLowerCase();
@@ -96,8 +97,14 @@ export async function loadCarModel(entry, def, paintHex, env) {
       const mn = (m.name || '').toLowerCase();
       if (BADGE.test(m.name || '') || hide.includes(mn)) { o.visible = false; return m; }
       const isPaint = paintNames.length ? paintNames.includes(mn) : PAINT.test(m.name || '');
-      if (!isPaint || paintHex == null) return m;
-      if (!painted.has(m)) { const cm = m.clone(); cm.color.setHex(paintHex); if (cm.map && entry.keepPaintTexture !== true) cm.map = null; painted.set(m, cm); }
+      if (!isPaint || (paintHex == null && !fin)) return m;
+      if (!painted.has(m)) {
+        const cm = m.clone();
+        if (paintHex != null) { cm.color.setHex(paintHex); if (cm.map && entry.keepPaintTexture !== true) cm.map = null; }
+        // "finish": deep metallic paint under a clear coat, lit mostly by reflections (like a studio render)
+        if (fin && cm.isMeshStandardMaterial) { cm.metalness = fin.metal ?? 0.85; cm.roughness = fin.rough ?? 0.32; if ('clearcoat' in cm) { cm.clearcoat = fin.coat ?? 0.45; cm.clearcoatRoughness = 0.04; } cm.userData.shine = fin.shine ?? 1.5; }
+        painted.set(m, cm);
+      }
       return painted.get(m);
     });
     o.material = Array.isArray(o.material) ? out : out[0];
@@ -111,7 +118,12 @@ export async function loadCarModel(entry, def, paintHex, env) {
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (!m || m.envMap || m.userData._env || !(m.isMeshStandardMaterial)) continue;
         m.userData._env = true;
-        if (m.roughness < 0.6) { m.envMap = envTex; m.envMapIntensity = m.metalness > 0.5 ? 0.9 : 0.7; m.needsUpdate = true; }
+        if (m.roughness < 0.6) { m.envMap = envTex; m.envMapIntensity = m.userData.shine || (m.metalness > 0.5 ? 0.9 : 0.7); m.needsUpdate = true; }
+        // dark glass for cars with a studio finish (source materials are shared, so change each only once)
+        if (fin && fin.glass !== false && m.transparent && /glass/i.test(m.name || '') && !/break|brake|tail|rear/i.test(m.name || '')) {
+          if (/head/i.test(m.name)) { m.color.set(0x101418); m.opacity = 0.6; } else { m.color.set(0x050608); m.opacity = 0.82; }
+          m.envMapIntensity = 1.2;
+        }
       }
     });
   }
