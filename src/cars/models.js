@@ -102,7 +102,11 @@ export async function loadCarModel(entry, def, paintHex, env) {
         const cm = m.clone();
         if (paintHex != null) { cm.color.setHex(paintHex); if (cm.map && entry.keepPaintTexture !== true) cm.map = null; }
         // "finish": deep metallic paint under a clear coat, lit mostly by reflections (like a studio render)
-        if (fin && cm.isMeshStandardMaterial) { cm.metalness = fin.metal ?? 0.85; cm.roughness = fin.rough ?? 0.32; if ('clearcoat' in cm) { cm.clearcoat = fin.coat ?? 0.45; cm.clearcoatRoughness = 0.04; } cm.userData.shine = fin.shine ?? 1.5; }
+        if (fin && cm.isMeshStandardMaterial) {
+          // strong colours take a deep metallic look; white, grey and black stay closer to solid paint so they do not turn to chrome
+          const mx = Math.max(cm.color.r, cm.color.g, cm.color.b), sat = mx > 0 ? (mx - Math.min(cm.color.r, cm.color.g, cm.color.b)) / mx : 0;
+          cm.metalness = fin.metal ?? 0.4 + 0.5 * sat; cm.roughness = fin.rough ?? 0.32; if ('clearcoat' in cm) { cm.clearcoat = fin.coat ?? 0.45; cm.clearcoatRoughness = 0.04; } cm.userData.shine = fin.shine ?? 1.5;
+        }
         painted.set(m, cm);
       }
       return painted.get(m);
