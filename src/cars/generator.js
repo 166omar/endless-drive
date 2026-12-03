@@ -70,15 +70,31 @@ function materials() {
     glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0c1620, metalness: 0, roughness: 0.03, envMap: ultraEnv, envMapIntensity: 1.4, transparent: true, opacity: 0.55, depthWrite: false });
     return;
   }
+  // Medium and High: glossy metallic paint lit by a photo-studio reflection (same look as the real 3D models)
+  let studio = null;
+  if (quality !== 'low') {
+    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 256;
+    const y = sc.getContext('2d'), sg = y.createLinearGradient(0, 0, 0, 256);
+    sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.18, '#e9edf2'); sg.addColorStop(0.42, '#aab2bd'); sg.addColorStop(0.5, '#5a6068'); sg.addColorStop(0.56, '#2c2f33'); sg.addColorStop(1, '#111214');
+    y.fillStyle = sg; y.fillRect(0, 0, 512, 256);
+    y.fillStyle = '#ffffff';
+    for (const [a, b, w, h] of [[60, 40, 90, 26], [220, 30, 120, 30], [400, 44, 80, 24]]) y.fillRect(a, b, w, h);
+    studio = new THREE.CanvasTexture(sc);
+    studio.mapping = THREE.EquirectangularReflectionMapping;
+    studio.colorSpace = THREE.SRGBColorSpace;
+  }
   if (quality === 'high' || quality === 'ultra') {
-    paintMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06, envMap: env, envMapIntensity: 1.15 });
-    wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.45, envMap: env, envMapIntensity: 0.8 });
+    paintMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.32, clearcoat: 0.45, clearcoatRoughness: 0.04, envMap: studio, envMapIntensity: 1.5 });
+    wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.45, envMap: studio, envMapIntensity: 0.8 });
+  } else if (quality === 'medium') {
+    paintMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.34, envMap: studio, envMapIntensity: 1.5 });
+    wheelMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x333333 });
   } else {
     paintMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: 0x6a6a6a, envMap: env, reflectivity: 0.09, combine: THREE.MixOperation });
     wheelMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x333333 });
   }
   const clear = quality !== 'low';
-  glassMat = new THREE.MeshPhongMaterial({ color: clear ? 0x16222e : 0x1a2733, shininess: 120, specular: 0x9aa4b0, envMap: env, reflectivity: clear ? 0.45 : 0.25, combine: THREE.MixOperation, transparent: clear, opacity: clear ? 0.5 : 1, depthWrite: !clear });
+  glassMat = new THREE.MeshPhongMaterial({ color: clear ? 0x070a0d : 0x1a2733, shininess: 120, specular: 0x9aa4b0, envMap: studio || env, reflectivity: clear ? 0.45 : 0.25, combine: THREE.MixOperation, transparent: clear, opacity: clear ? 0.75 : 1, depthWrite: !clear });
 }
 
 // ---- wheels ---------------------------------------------------------------------
