@@ -27,6 +27,33 @@ function fitOrientation() {
   turned = small && window.innerHeight > window.innerWidth;
   document.documentElement.classList.toggle('rot', turned);
 }
+// On a turned screen the browser cannot scroll the lists (its scrolling follows the real screen axes), so drag them by hand.
+{
+  let drag = null;
+  addEventListener('pointerdown', (e) => {
+    if (!turned || !e.target.closest || e.target.closest('input, select')) return;
+    const el = e.target.closest('#carList, .sheet .box, .tabs');
+    if (el) drag = { el, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+  }, true);
+  addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+    drag.moved = true; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.el.classList.contains('tabs')) drag.el.scrollLeft -= dy; else drag.el.scrollTop += dx;
+  }, true);
+  const end = () => {
+    if (drag && drag.moved) {
+      // the finger was scrolling, not tapping: swallow the click that follows
+      const stop = (c) => { c.stopPropagation(); c.preventDefault(); };
+      addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => removeEventListener('click', stop, true), 350);
+    }
+    drag = null;
+  };
+  addEventListener('pointerup', end, true);
+  addEventListener('pointercancel', end, true);
+}
 const VW = () => (turned ? window.innerHeight : window.innerWidth);
 const VH = () => (turned ? window.innerWidth : window.innerHeight);
 const PX = (e) => (turned ? e.clientY : e.clientX);
@@ -351,6 +378,7 @@ async function renderCredits() {
   $('creditList').replaceChildren(...lines.map((t) => { const d = document.createElement('div'); d.textContent = t; return d; }));
 }
 function toMenu() {
+  setTimeout(() => window.__offerUpdate && window.__offerUpdate(), 0);
   finishRace(true);
   bankTokens();
   if (car) savePos();
@@ -1163,12 +1191,15 @@ function registerSW() {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!accepted || refreshing) return; refreshing = true; location.reload(); });
   const offer = (reg) => {
     if (!reg || !reg.waiting || !navigator.serviceWorker.controller) return;
+    // not driving: take the update straight away, no question asked
+    if (state !== 'drive' && state !== 'paused') { accepted = true; savePos(); reg.waiting.postMessage('SKIP_WAITING'); return; }
     $('update').classList.add('on');
     $('updYes').onclick = () => { $('update').classList.remove('on'); accepted = true; savePos(); reg.waiting?.postMessage('SKIP_WAITING'); };
     $('updNo').onclick = () => $('update').classList.remove('on');
   };
   navigator.serviceWorker.register('sw.js').then((reg) => {
     offer(reg);
+    window.__offerUpdate = () => offer(reg); // called when the player comes back to the menu
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
       nw?.addEventListener('statechange', () => { if (nw.state === 'installed') offer(reg); });
