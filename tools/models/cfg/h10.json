@@ -8,5 +8,8 @@
   "glass": "^glass$",
   "drop": "^(nevera|image_5)$",
   "tyre": "^tyre$",
-  "wheelParts": "^(Material[.]01[78]|BrakeDisk_Mat1)$"
+  "wheelParts": "^(Material[.]01[78]|BrakeDisk_Mat1)$",
+  "manifest": {
+    "wheel": true
+  }
 }

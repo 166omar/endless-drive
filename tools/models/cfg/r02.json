@@ -13,14 +13,51 @@
   "latheTyre": true,
   "texSize": 512,
   "mat": {
-    "^otrazhatel$": { "color": [0.8, 0.8, 0.82], "metal": 1, "rough": 0.12 },
-    "^Material[.]019$": { "color": [0.55, 0.55, 0.57], "metal": 0.9, "rough": 0.2 },
-    "^BACK$": { "emissive": [0, 0, 0] },
-    "^POVOROT$": { "emissive": [0, 0, 0] },
-    "^STOP$": { "emissive": [0.06, 0, 0] }
+    "^otrazhatel$": {
+      "color": [
+        0.8,
+        0.8,
+        0.82
+      ],
+      "metal": 1,
+      "rough": 0.12
+    },
+    "^Material[.]019$": {
+      "color": [
+        0.55,
+        0.55,
+        0.57
+      ],
+      "metal": 0.9,
+      "rough": 0.2
+    },
+    "^BACK$": {
+      "emissive": [
+        0,
+        0,
+        0
+      ]
+    },
+    "^POVOROT$": {
+      "emissive": [
+        0,
+        0,
+        0
+      ]
+    },
+    "^STOP$": {
+      "emissive": [
+        0.06,
+        0,
+        0
+      ]
+    }
   },
   "simplify": {
-    "^car_paint$": [0.16, 0.005],
+    "^car_paint$": [
+      0.16,
+      0.005
+    ],
     "^handle$": "sloppy:600",
     "^Material[.]015$": "sloppy:1500",
     "^vstavka_obves_black[.]001$": "sloppy:1500",
@@ -29,9 +66,25 @@
     "^Material[.]003$": 1,
     "^Material[.]028$": "sloppy:1500",
     "^Material$": "sloppy:4000",
-    "^Material[.]029$": "sloppy:1200",
+    "^Material[.]029$": "sloppy:3500",
     "^Glass$": 0.15,
     "^Material[.]022$": 0.12,
-    "*": 0.15
+    "*": 0.15,
+    "^Material[.]03[01]$": 1
+  },
+  "steering": {
+    "mat": "^Material[.]029$",
+    "box": [
+      0.1,
+      0.65,
+      0.45,
+      1,
+      0.45,
+      0.62
+    ]
+  },
+  "manifest": {
+    "noBlock": true,
+    "eyeDy": 0.1
   }
 }

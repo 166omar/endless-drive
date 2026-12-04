@@ -12,10 +12,18 @@
   "latheTyre": true,
   "simplify": {
     "^Tire_Rims$": 0.16,
+    "^(Leather_texture|Cotton)$": 0.9,
     "^Engine[.]002$": 0.15,
     "^Engine[.]001$": 0.3,
     "^Engine$": 0.3,
     "^Car_paint$": 0.5,
     "*": 0.5
+  },
+  "manifest": {
+    "eye": [
+      0.36,
+      0.82,
+      0.13
+    ]
   }
 }

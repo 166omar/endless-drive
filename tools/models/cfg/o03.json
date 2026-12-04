@@ -1,210 +1,211 @@
 {
- "credit": "Jeep Wrangler Rubicon 2010 by mr.sharmajinx, CC BY 4.0, https://sketchfab.com/3d-models/e70b7558c605496ca192838c1ba42187",
- "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o03/split.glb",
- "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/o03.glb",
- "length": 4.22,
- "nose": "+z",
- "split": {
-  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o03/src.glb",
-  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o03/split.glb",
-  "nose": "+z",
+  "credit": "Jeep Wrangler Rubicon 2010 by mr.sharmajinx, CC BY 4.0, https://sketchfab.com/3d-models/e70b7558c605496ca192838c1ba42187",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o03/split.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/o03.glb",
   "length": 4.22,
-  "rules": [
-   {
-    "mat": "black",
-    "col": [
-     0.09,
-     0.09,
-     0.09,
-     0.17
-    ]
-   },
-   {
-    "mat": "tyre",
-    "isl": [
-     17,
-     18,
-     19,
-     20
-    ]
-   },
-   {
-    "mat": "rim",
-    "isl": [
-     5,
-     6,
-     7,
-     8
-    ]
-   },
-   {
-    "mat": "sparerim",
-    "isl": [
-     9
-    ]
-   },
-   {
-    "mat": "glass",
-    "isl": [
-     13,
-     14,
-     22,
-     23,
-     24,
-     56
-    ]
-   },
-   {
-    "mat": "body",
-    "isl": [
-     63,
-     64
-    ]
-   },
-   {
-    "mat": "body",
-    "isl": [
-     29
+  "nose": "+z",
+  "split": {
+    "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o03/src.glb",
+    "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o03/split.glb",
+    "nose": "+z",
+    "length": 4.22,
+    "rules": [
+      {
+        "mat": "black",
+        "col": [
+          0.09,
+          0.09,
+          0.09,
+          0.17
+        ]
+      },
+      {
+        "mat": "tyre",
+        "isl": [
+          17,
+          18,
+          19,
+          20
+        ]
+      },
+      {
+        "mat": "rim",
+        "isl": [
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      {
+        "mat": "sparerim",
+        "isl": [
+          9
+        ]
+      },
+      {
+        "mat": "glass",
+        "isl": [
+          13,
+          14,
+          22,
+          23,
+          24,
+          56
+        ]
+      },
+      {
+        "mat": "body",
+        "isl": [
+          63,
+          64
+        ]
+      },
+      {
+        "mat": "body",
+        "isl": [
+          29
+        ],
+        "tri": true,
+        "box": [
+          -2,
+          2,
+          0.5,
+          1.22,
+          -3,
+          3
+        ]
+      },
+      {
+        "mat": "lamp",
+        "isl": [
+          50,
+          51
+        ]
+      },
+      {
+        "mat": "amber",
+        "isl": [
+          58,
+          59
+        ]
+      },
+      {
+        "mat": "tail",
+        "isl": [
+          48,
+          49
+        ]
+      },
+      {
+        "mat": "badge",
+        "isl": [
+          45,
+          54,
+          55,
+          57
+        ]
+      },
+      {
+        "mat": "black",
+        "isl": [
+          67
+        ]
+      }
     ],
-    "tri": true,
-    "box": [
-     -2,
-     2,
-     0.5,
-     1.22,
-     -3,
-     3
-    ]
-   },
-   {
-    "mat": "lamp",
-    "isl": [
-     50,
-     51
-    ]
-   },
-   {
-    "mat": "amber",
-    "isl": [
-     58,
-     59
-    ]
-   },
-   {
-    "mat": "tail",
-    "isl": [
-     48,
-     49
-    ]
-   },
-   {
-    "mat": "badge",
-    "isl": [
-     45,
-     54,
-     55,
-     57
-    ]
-   },
-   {
-    "mat": "black",
-    "isl": [
-     67
-    ]
-   }
-  ],
-  "colours": {
-   "black": [
-    0.02,
-    0.02,
-    0.022
-   ],
-   "tyre": [
-    0.025,
-    0.025,
-    0.027
-   ],
-   "rim": [
-    0.55,
-    0.56,
-    0.58
-   ],
-   "sparerim": [
-    0.55,
-    0.56,
-    0.58
-   ],
-   "glass": [
-    0.1,
-    0.1,
-    0.1
-   ],
-   "lamp": [
-    0.9,
-    0.9,
-    0.85
-   ],
-   "amber": [
-    0.9,
-    0.45,
-    0.05
-   ],
-   "tail": [
-    0.5,
-    0.02,
-    0.02
-   ],
-   "badge": [
-    1,
-    0,
-    1
-   ]
+    "colours": {
+      "black": [
+        0.02,
+        0.02,
+        0.022
+      ],
+      "tyre": [
+        0.025,
+        0.025,
+        0.027
+      ],
+      "rim": [
+        0.55,
+        0.56,
+        0.58
+      ],
+      "sparerim": [
+        0.55,
+        0.56,
+        0.58
+      ],
+      "glass": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "lamp": [
+        0.9,
+        0.9,
+        0.85
+      ],
+      "amber": [
+        0.9,
+        0.45,
+        0.05
+      ],
+      "tail": [
+        0.5,
+        0.02,
+        0.02
+      ],
+      "badge": [
+        1,
+        0,
+        1
+      ]
+    }
+  },
+  "paint": "^body$",
+  "glass": "^glass$",
+  "tyre": "^tyre$",
+  "wheelParts": "^rim$",
+  "drop": "^badge$",
+  "simplify": {
+    "^black$": [
+      0.1,
+      0.01
+    ],
+    "rim": 0.35,
+    "^body$": 1,
+    "*": 0.7
+  },
+  "mat": {
+    "^black$": {
+      "rough": 0.75,
+      "metal": 0
+    },
+    "rim": {
+      "metal": 0.8,
+      "rough": 0.35
+    },
+    "^lamp$": {
+      "emissive": [
+        0.5,
+        0.5,
+        0.45
+      ],
+      "rough": 0.2
+    },
+    "^tail$": {
+      "emissive": [
+        0.25,
+        0,
+        0
+      ],
+      "rough": 0.3
+    },
+    "^amber$": {
+      "rough": 0.3
+    }
+  },
+  "manifest": {
+    "length": 4.22,
+    "wheel": true
   }
- },
- "paint": "^body$",
- "glass": "^glass$",
- "tyre": "^tyre$",
- "wheelParts": "^rim$",
- "drop": "^badge$",
- "simplify": {
-  "^black$": [
-   0.1,
-   0.01
-  ],
-  "rim": 0.35,
-  "^body$": 1,
-  "*": 0.7
- },
- "mat": {
-  "^black$": {
-   "rough": 0.75,
-   "metal": 0
-  },
-  "rim": {
-   "metal": 0.8,
-   "rough": 0.35
-  },
-  "^lamp$": {
-   "emissive": [
-    0.5,
-    0.5,
-    0.45
-   ],
-   "rough": 0.2
-  },
-  "^tail$": {
-   "emissive": [
-    0.25,
-    0,
-    0
-   ],
-   "rough": 0.3
-  },
-  "^amber$": {
-   "rough": 0.3
-  }
- },
- "manifest": {
-  "length": 4.22
- }
 }

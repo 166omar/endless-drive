@@ -10,5 +10,25 @@
   "copyWheels": "left",
   "tyre": "^Material[.]003$",
   "wheelParts": "^Material[.]00[48]$",
-  "islandCuts": [["^Material[.]003$", -0.057, 0.312, 1.318, 0.05, 1.5], ["^Material[.]003$", -0.057, 0.312, -1.029, 0.05, 1.5]]
+  "islandCuts": [
+    [
+      "^Material[.]003$",
+      -0.057,
+      0.312,
+      1.318,
+      0.05,
+      1.5
+    ],
+    [
+      "^Material[.]003$",
+      -0.057,
+      0.312,
+      -1.029,
+      0.05,
+      1.5
+    ]
+  ],
+  "manifest": {
+    "wheel": true
+  }
 }

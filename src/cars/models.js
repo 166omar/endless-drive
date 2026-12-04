@@ -231,10 +231,43 @@ export async function loadCarModel(entry, def, paintHex, env) {
       eye.y = Math.min(def.H - 0.14, Math.max(eye.y + 0.05, centre.y + 0.14));
     }
   }
+  // models with no steering wheel of their own ("wheel": true or [x, y, z] in the manifest) get a plain one, on the right
+  if (!steer && entry.wheel) {
+    const at = Array.isArray(entry.wheel) ? entry.wheel : [-def.W * 0.18, (def.cowlH || def.H * 0.7) - 0.02, def.wb / 2 + def.fo - (def.cowlF || 0.3) * def.L - 0.36];
+    if (!Array.isArray(entry.wheel) && typeof entry.wheel === 'object') { at[0] = entry.wheel.x ?? at[0]; at[1] += entry.wheel.dy || 0; at[2] += entry.wheel.dz || 0; }
+    const tilt = new THREE.Group(), spin = new THREE.Group(), sm = new THREE.MeshLambertMaterial({ color: 0x1a1c20 });
+    tilt.position.set(at[0], at[1], at[2]);
+    tilt.rotation.x = 0.38;
+    const geos = [new THREE.TorusGeometry(0.165, 0.017, 8, 28), new THREE.BoxGeometry(0.3, 0.035, 0.014), new THREE.BoxGeometry(0.035, 0.16, 0.014), new THREE.CylinderGeometry(0.045, 0.045, 0.03, 14), new THREE.CylinderGeometry(0.022, 0.022, 0.3, 8)];
+    const ps = geos.map((gg) => new THREE.Mesh(gg, sm));
+    ps[2].position.y = -0.08; ps[3].rotation.x = Math.PI / 2; ps[4].rotation.x = Math.PI / 2; ps[4].position.z = 0.15;
+    for (let i = 0; i < 4; i++) spin.add(ps[i]);
+    tilt.add(spin, ps[4]); group.add(tilt);
+    steer = { obj: spin, axis: new THREE.Vector3(0, 0, -1), own: [sm, ...geos] };
+    eye = new THREE.Vector3(at[0], Math.min(def.H - 0.14, at[1] + 0.2), at[2] - 0.5);
+  }
   if (entry.eye) eye = new THREE.Vector3(entry.eye[0], entry.eye[1], entry.eye[2]);
+  if (eye && entry.eyeDy) eye.y += entry.eyeDy; // manifest: raise or lower the driver's eyes
+
+  // Some models have solid windows (no glass material). Look ahead from the driver's eyes: any solid material that
+  // blocks the view is noted, and the game makes it see-through while the driver's-seat camera is on.
+  const blockers = [];
+  if (eye && !entry.noBlock) {
+    group.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(), dir = new THREE.Vector3(), hits = new Map(), targets = [];
+    src.traverse((o) => { if (o.isMesh && o.visible) targets.push(o); }); // (the steering wheel has left src by now, so it is not counted)
+    ray.far = 4;
+    for (const yaw of [-0.3, -0.15, 0, 0.15, 0.3]) for (const pitch of [0.06, 0.14]) {
+      dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      ray.set(eye, dir);
+      const h = ray.intersectObjects(targets, false).find((x) => { const m = Array.isArray(x.object.material) ? x.object.material[x.face?.materialIndex || 0] : x.object.material; x._m = m; return m && !m.transparent && x.distance > 0.45; });
+      if (h) hits.set(h._m, (hits.get(h._m) || 0) + 1);
+    }
+    for (const [m, n] of hits) if (n >= 4) blockers.push(m);
+  }
 
   group.userData = {
-    wheels, brakeMat: new THREE.MeshBasicMaterial(), model: true, painted: [...painted.values()], steer, eye,
+    wheels, brakeMat: new THREE.MeshBasicMaterial(), model: true, painted: [...painted.values()], steer, eye, blockers,
     half: def.W / 2, wb: def.wb, length: def.L, height: def.H, tris: Math.round(tris), credit: entry.credit || '',
   };
   return group;
@@ -243,4 +276,5 @@ export async function loadCarModel(entry, def, paintHex, env) {
 export function disposeModel(group) {
   for (const m of group.userData.painted || []) m.dispose();
   group.userData.brakeMat.dispose();
+  for (const o of group.userData.steer?.own || []) o.dispose();
 }

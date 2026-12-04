@@ -10,22 +10,70 @@
   "tyre": "^wheel$",
   "wheelParts": "^disc$",
   "islandCuts": [
-    ["^livery$", 0, 0.627, 2.014, 0.03, 0.15]
+    [
+      "^livery$",
+      0,
+      0.627,
+      2.014,
+      0.03,
+      0.15
+    ]
   ],
   "texBlank": {
     "^caliper$": {
       "rects": [
-        [303, 408, 24, 48],
-        [272, 540, 26, 64]
+        [
+          303,
+          408,
+          24,
+          48
+        ],
+        [
+          272,
+          540,
+          26,
+          64
+        ]
       ],
-      "fill": [104, 44, 41]
+      "fill": [
+        104,
+        44,
+        41
+      ]
     }
   },
   "mat": {
-    "^bottom$": { "noTexture": true, "color": [0.035, 0.035, 0.038], "metal": 0, "rough": 0.85 },
-    "^livery$": { "emissive": [0, 0, 0] },
-    "^taillight$": { "emissive": [0.04, 0.04, 0.04] },
-    "^headlights$": { "emissive": [0.15, 0.15, 0.15] }
+    "^bottom$": {
+      "noTexture": true,
+      "color": [
+        0.035,
+        0.035,
+        0.038
+      ],
+      "metal": 0,
+      "rough": 0.85
+    },
+    "^livery$": {
+      "emissive": [
+        0,
+        0,
+        0
+      ]
+    },
+    "^taillight$": {
+      "emissive": [
+        0.04,
+        0.04,
+        0.04
+      ]
+    },
+    "^headlights$": {
+      "emissive": [
+        0.15,
+        0.15,
+        0.15
+      ]
+    }
   },
   "simplify": {
     "^caliper$": "sloppy:4000",
@@ -33,5 +81,8 @@
     "^livery$": 0.85,
     "^wheel$": 0.6,
     "*": 0.7
+  },
+  "manifest": {
+    "wheel": true
   }
 }

@@ -11,10 +11,25 @@
   "tyre": "^WheelTireBump$",
   "wheelParts": "^(WheelMetalBlack|Material[.]00[56]|material_0)$",
   "islandCuts": [
-    ["^Aluminum$", 0, 0.82, -2.33, 0.13, 0.25]
+    [
+      "^Aluminum$",
+      0,
+      0.82,
+      -2.33,
+      0.13,
+      0.25
+    ]
   ],
   "mat": {
-    "^(Material[.]004|MetalRedEngine)$": { "color": [0.035, 0.035, 0.04], "metal": 0.3, "rough": 0.35 }
+    "^(Material[.]004|MetalRedEngine)$": {
+      "color": [
+        0.035,
+        0.035,
+        0.04
+      ],
+      "metal": 0.3,
+      "rough": 0.35
+    }
   },
   "simplify": {
     "^CARBONE$": 0.1,
@@ -27,5 +42,8 @@
     "^material_0$": 0.2,
     "^CARROSSERIE$": 0.5,
     "*": 0.5
+  },
+  "manifest": {
+    "wheel": true
   }
 }

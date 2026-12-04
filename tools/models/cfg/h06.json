@@ -10,5 +10,13 @@
   "drop": "^(pagani|huayra)$",
   "tyre": "^tyres$",
   "texSize": 512,
-  "simplify": { "^mainbody$": 0.4, "^main_body1$": 0.4, "^rearviewmirror$": 0.1, "*": 0.5 }
+  "simplify": {
+    "^mainbody$": 0.4,
+    "^main_body1$": 0.4,
+    "^rearviewmirror$": 0.1,
+    "*": 0.5
+  },
+  "manifest": {
+    "wheel": true
+  }
 }

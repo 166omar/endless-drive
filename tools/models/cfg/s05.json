@@ -14,8 +14,26 @@
   "latheTyre": true,
   "texSize": 512,
   "mat": {
-    "^rim@": { "color": [0.14, 0.14, 0.16, 1], "metal": 0.8, "rough": 0.4 },
-    "^brake@": { "color": [0.1, 0.1, 0.11, 1], "metal": 0.8, "rough": 0.5 }
+    "^rim@": {
+      "color": [
+        0.14,
+        0.14,
+        0.16,
+        1
+      ],
+      "metal": 0.8,
+      "rough": 0.4
+    },
+    "^brake@": {
+      "color": [
+        0.1,
+        0.1,
+        0.11,
+        1
+      ],
+      "metal": 0.8,
+      "rough": 0.5
+    }
   },
   "simplify": {
     "*": 0.1,
@@ -28,5 +46,8 @@
     "^Ai_Cerpo_01$": 0.15,
     "^Ai_Cuerpo_02$": 0.15,
     "^Ai_Cuerpo_03$": 0.15
+  },
+  "manifest": {
+    "wheel": true
   }
 }

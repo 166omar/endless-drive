@@ -573,6 +573,9 @@
       "none"
     ],
     "repaint": false,
-    "keepPaintTexture": true
+    "keepPaintTexture": true,
+    "wheel": {
+      "x": 0
+    }
   }
 }

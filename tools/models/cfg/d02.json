@@ -1,44 +1,55 @@
 {
-  "credit": "Mazda RX-7 FD by Lexyc16, CC BY 4.0, https://sketchfab.com/3d-models/d35ff630df614771b82e7b2f59035b1e",
-  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_d02/src.glb",
-  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/d02.glb",
-  "length": 4.285,
-  "nose": "+z",
-  "paint": "^Material[.]007$",
-  "glass": "^Material[.]016$",
-  "lampGlass": "^Material[.]008$",
-  "drop": "^Material[.]019$",
-  "tyre": "^Material[.]011$",
-  "wheelParts": "^Material[.]01[45]$",
-  "latheTyre": true,
-  "islandCuts": [
-    [
-      "^Material[.]009$",
-      0,
-      0.6,
-      2,
-      0.03
-    ],
-    [
-      "^Material[.]009$",
-      0,
-      0.73,
-      -2.025,
-      0.03
-    ],
-    [
-      "^Material[.]009$",
-      -0.343,
-      0.714,
-      -2.009,
-      0.03
-    ],
-    [
-      "^Material[.]009$",
-      0.345,
-      0.716,
-      -2.01,
-      0.05
-    ]
+ "credit": "Mazda RX-7 FD by Lexyc16, CC BY 4.0, https://sketchfab.com/3d-models/d35ff630df614771b82e7b2f59035b1e",
+ "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_d02/src.glb",
+ "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/d02.glb",
+ "length": 4.285,
+ "nose": "+z",
+ "paint": "^Material[.]007$",
+ "glass": "^Material[.]016$",
+ "lampGlass": "^Material[.]008$",
+ "drop": "^Material[.]019$",
+ "tyre": "^Material[.]011$",
+ "wheelParts": "^Material[.]01[45]$",
+ "latheTyre": true,
+ "islandCuts": [
+  [
+   "^Material[.]009$",
+   0,
+   0.6,
+   2,
+   0.03
+  ],
+  [
+   "^Material[.]009$",
+   0,
+   0.73,
+   -2.025,
+   0.03
+  ],
+  [
+   "^Material[.]009$",
+   -0.343,
+   0.714,
+   -2.009,
+   0.03
+  ],
+  [
+   "^Material[.]009$",
+   0.345,
+   0.716,
+   -2.01,
+   0.05
   ]
+ ],
+ "steering": {
+  "box": [
+   0.15,
+   0.55,
+   0.6,
+   1,
+   0.15,
+   0.4
+  ],
+  "isl": true
+ }
 }

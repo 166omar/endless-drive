@@ -11,11 +11,46 @@
   "tyre": "^Tire$",
   "wheelParts": "^(Rims|Brake_rotor)$",
   "islandCuts": [
-    ["^Silver$", 0, 0.777, -2.327, 0.03, 0.1]
+    [
+      "^Silver$",
+      0,
+      0.777,
+      -2.327,
+      0.03,
+      0.1
+    ]
   ],
   "texBlank": {
-    "^Rims$": { "rects": [[482, 434, 58, 56]], "fill": [6, 74, 145] },
-    "^Speedo$": { "rects": [[0, 0, 1024, 1024]], "fill": [12, 12, 14] }
+    "^Rims$": {
+      "rects": [
+        [
+          482,
+          434,
+          58,
+          56
+        ]
+      ],
+      "fill": [
+        6,
+        74,
+        145
+      ]
+    },
+    "^Speedo$": {
+      "rects": [
+        [
+          0,
+          0,
+          1024,
+          1024
+        ]
+      ],
+      "fill": [
+        12,
+        12,
+        14
+      ]
+    }
   },
   "simplify": {
     "^Caliper$": 0.35,
@@ -23,8 +58,12 @@
     "^Brake_rotor$": 0.5,
     "^Headlights$": 0.6,
     "^Glass$": 0.5,
-    "^(Interior_1|Interior_1_Darker|Interior_3)$": 0.5,
-    "^seats$": 0.6,
-    "^Plastic$": 0.7
+    "^seats$": 0.9,
+    "^Plastic$": 0.7,
+    "^(Interior_1|Interior_1_Darker|Interior_2|Interior_3)$": 0.9,
+    "^Silver$": 0.8
+  },
+  "steering": {
+    "node": "Steering-wheel/"
   }
 }

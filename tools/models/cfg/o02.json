@@ -6,20 +6,84 @@
   "nose": "+x",
   "dropNodes": "^Tyre_low[.]00[89]_",
   "paint": "^Main_Body$",
-  "paintColor": [0.05, 0.1, 0.045],
+  "paintColor": [
+    0.05,
+    0.1,
+    0.045
+  ],
   "glass": "^Glass$",
   "tyre": "^Tire$",
   "wheelParts": "^Alloy$",
   "texSize": 512,
   "mat": {
-    "^PlasticBlack$": { "noTexture": true, "color": [0.03, 0.03, 0.03], "metal": 0, "rough": 0.75 },
-    "^Glossy_Black$": { "noTexture": true, "color": [0.02, 0.02, 0.022], "metal": 0.2, "rough": 0.35 },
-    "^Snorkel$": { "noTexture": true, "color": [0.025, 0.025, 0.025], "metal": 0, "rough": 0.7 },
-    "^(Silver1|Silver2|Snorkel_Silver)$": { "noTexture": true, "color": [0.6, 0.6, 0.62], "metal": 0.9, "rough": 0.35 },
-    "^Alloy$": { "noTexture": true, "color": [0.55, 0.56, 0.58], "metal": 0.8, "rough": 0.35 },
-    "^Side_Headlights_Rim$": { "metal": 0.5, "rough": 0.4 },
-    "^(Main_Headlights|Secondary_Headlights|Third_Headlights|Side_Lights)": { "metal": 0, "rough": 0.15 },
-    "^Tire$": { "noTexture": true, "color": [0.03, 0.03, 0.032], "metal": 0, "rough": 0.9 }
+    "^PlasticBlack$": {
+      "noTexture": true,
+      "color": [
+        0.03,
+        0.03,
+        0.03
+      ],
+      "metal": 0,
+      "rough": 0.75
+    },
+    "^Glossy_Black$": {
+      "noTexture": true,
+      "color": [
+        0.02,
+        0.02,
+        0.022
+      ],
+      "metal": 0.2,
+      "rough": 0.35
+    },
+    "^Snorkel$": {
+      "noTexture": true,
+      "color": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "metal": 0,
+      "rough": 0.7
+    },
+    "^(Silver1|Silver2|Snorkel_Silver)$": {
+      "noTexture": true,
+      "color": [
+        0.6,
+        0.6,
+        0.62
+      ],
+      "metal": 0.9,
+      "rough": 0.35
+    },
+    "^Alloy$": {
+      "noTexture": true,
+      "color": [
+        0.55,
+        0.56,
+        0.58
+      ],
+      "metal": 0.8,
+      "rough": 0.35
+    },
+    "^Side_Headlights_Rim$": {
+      "metal": 0.5,
+      "rough": 0.4
+    },
+    "^(Main_Headlights|Secondary_Headlights|Third_Headlights|Side_Lights)": {
+      "metal": 0,
+      "rough": 0.15
+    },
+    "^Tire$": {
+      "noTexture": true,
+      "color": [
+        0.03,
+        0.03,
+        0.032
+      ],
+      "metal": 0,
+      "rough": 0.9
+    }
   },
   "simplify": {
     "^Main_Body$": 0.32,
@@ -28,5 +92,8 @@
     "^Glossy_Black$": 0.5,
     "^Alloy$": 0.5,
     "^Snorkel$": 0.5
+  },
+  "manifest": {
+    "wheel": true
   }
 }

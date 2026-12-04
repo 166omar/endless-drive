@@ -11,9 +11,12 @@
  "tyre": "^Rubber$",
  "wheelParts": "^Rims$",
  "latheTyre": true,
+ "steering": { "box": [0.2, 0.42, 0.75, 0.92, 0.28, 0.45], "isl": true },
  "simplify": {
   "^(Metal|SilverPaint|RedPaint)$": 0.85,
-  "^Plastic$": 0.4,
+  "^Plastic$": 0.6,
+  "^(Chair|Inside_Metal|Orange|lambert4|lambert5)$": 0.8,
+  "^(Under|Exhaust)$": 0.2,
   "*": 0.5
  }
 }

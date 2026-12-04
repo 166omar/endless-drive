@@ -15,9 +15,14 @@
     "*": 0.2,
     "^car-paint-v2$": 0.5,
     "^Plastic_-_Black_-_Bumpy_Small$": "sloppy:6000",
-    "^Alu_ext[.]003$": "sloppy:12000",
+    "^Alu_ext[.]003$": "sloppy:8000",
     "^Brake_Disc$": 0.1,
-    "^Metal_-_Chrome$": 0.15
+    "^Metal_-_Chrome$": 0.15,
+    "^Momo_leather$": 0.8,
+    "^Alu_int$": 0.8,
+    "^Leather_BK_glossy.*": 0.6,
+    "^Plastic_int_matt$": 0.6,
+    "^Metal_-_Black_-_Rough_0[.]2$": 0.5
   },
   "boxCuts": [
     [
@@ -68,5 +73,8 @@
       0.03,
       0.3
     ]
-  ]
+  ],
+  "steering": {
+    "node": "steering-wheel_80/"
+  }
 }

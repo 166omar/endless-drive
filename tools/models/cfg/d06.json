@@ -49,5 +49,8 @@
       0.1
     ]
   ],
-  "copyWheels": "left"
+  "copyWheels": "left",
+  "manifest": {
+    "wheel": true
+  }
 }

@@ -10,6 +10,7 @@
   "tyre": "^bfgoodri$",
   "wheelParts": "^(Metal_Ring|Disk)$",
   "latheTyre": true,
+  "steering": { "box": [0.36, 0.62, 0.7, 0.9, 0.2, 0.33], "isl": true },
   "texSize": 512,
   "texBlank": {
     "^Speedmeter_1$": { "rects": [[90, 31, 10, 8], [100, 29, 12, 8], [112, 27, 32, 9], [144, 29, 12, 8], [156, 31, 12, 8]], "fill": [0, 0, 0] },
@@ -20,11 +21,11 @@
   },
   "simplify": {
     "^Body$": 0.5,
-    "^Metal_Ring$": 0.25,
-    "^Metal$": 0.22,
-    "^Interior_Silver$": "sloppy:2000",
+    "^Metal_Ring$": 0.15,
+    "^Metal$": 0.4,
+    "^Interior_Silver$": "sloppy:5000",
     "^Black_Metal$": 0.3,
-    "^Farmoon_Charm$": "sloppy:2000",
+    "^Farmoon_Charm$": "sloppy:5000",
     "^Black$": 0.4,
     "^Glass$": 0.5,
     "^White_Body$": 0.6,

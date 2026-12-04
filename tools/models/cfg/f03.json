@@ -5,26 +5,109 @@
   "length": 4.4,
   "nose": "+z",
   "paint": "^(BodyTexture|BodyworkWhite)$",
-  "paintColor": [0.92, 0.92, 0.91],
+  "paintColor": [
+    0.92,
+    0.92,
+    0.91
+  ],
   "glass": "^window$",
   "tyre": "^Tyre$",
   "wheelParts": "^(material|pedal|BodyworkBlackGloss|driveShaft)$",
   "texBlank": {
     "^Rearwing$": {
       "rects": [
-        [36, 505, 380, 262, [255, 45, 33]],
-        [478, 45, 112, 380, [255, 255, 255]]
+        [
+          36,
+          505,
+          380,
+          262,
+          [
+            255,
+            45,
+            33
+          ]
+        ],
+        [
+          478,
+          45,
+          112,
+          380,
+          [
+            255,
+            255,
+            255
+          ]
+        ]
       ]
     }
   },
   "mat": {
-    "^BodyworkRed$": { "color": [1.0, 0.026, 0.015], "noTexture": true, "metal": 0.3, "rough": 0.25 },
-    "^FrontWing$": { "color": [0.92, 0.92, 0.92], "noTexture": true, "alpha": "OPAQUE" },
-    "^Rearwing$": { "alpha": "OPAQUE" },
-    "^Tyre$": { "color": [0.03, 0.03, 0.032], "noTexture": true, "rough": 0.9 },
-    "^steeringWheel$": { "color": [0.04, 0.04, 0.04], "noTexture": true },
-    "^Tach$": { "color": [0.05, 0.05, 0.05], "noTexture": true },
-    "^Tachometer$": { "color": [0.02, 0.02, 0.02], "noTexture": true },
-    "^leather$": { "color": [0.08, 0.08, 0.08], "noTexture": true }
+    "^BodyworkRed$": {
+      "color": [
+        1,
+        0.026,
+        0.015
+      ],
+      "noTexture": true,
+      "metal": 0.3,
+      "rough": 0.25
+    },
+    "^FrontWing$": {
+      "color": [
+        0.92,
+        0.92,
+        0.92
+      ],
+      "noTexture": true,
+      "alpha": "OPAQUE"
+    },
+    "^Rearwing$": {
+      "alpha": "OPAQUE"
+    },
+    "^Tyre$": {
+      "color": [
+        0.03,
+        0.03,
+        0.032
+      ],
+      "noTexture": true,
+      "rough": 0.9
+    },
+    "^steeringWheel$": {
+      "color": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "noTexture": true
+    },
+    "^Tach$": {
+      "color": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "noTexture": true
+    },
+    "^Tachometer$": {
+      "color": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "noTexture": true
+    },
+    "^leather$": {
+      "color": [
+        0.08,
+        0.08,
+        0.08
+      ],
+      "noTexture": true
+    }
+  },
+  "steering": {
+    "node": "pCylinder51/",
+    "mat": "^(leather|steeringWheel|green_button|BodyworkRed)$"
   }
 }

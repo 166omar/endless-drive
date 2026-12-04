@@ -10,6 +10,7 @@
   "tyre": "^tyre@",
   "wheelParts": "^(rim|caliper|disc)@",
   "latheTyre": true,
+  "steering": { "node": "/volant/" },
   "texSize": 512,
   "mat": {
     "^rim@": {
@@ -48,8 +49,9 @@
   },
   "simplify": {
     "*": 0.15,
-    "^uv_moquette$": "sloppy:3000",
-    "^rim@": 0.12,
+    "^uv_moquette$": "sloppy:9000",
+    "^set_plastique$": 0.6,
+    "^rim@": 0.07,
     "^paint@uv_1$": 0.5
   },
   "boxCuts": [

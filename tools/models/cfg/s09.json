@@ -11,6 +11,7 @@
   "tyre": "^Tire$",
   "wheelParts": "^(11_Break_Disc[.]001|Carbon_Fiber_Procedural)$",
   "latheTyre": true,
+  "steering": { "node": "/Object_52$" },
   "simplify": {
     "^Car_Paint$": 0.13,
     "^Carbon_Fiber_Procedural$": [
@@ -18,24 +19,24 @@
       0.04
     ],
     "^Car_leather_red[.]001$": [
-      0.03,
-      0.05
+      0.06,
+      0.04
     ],
     "^Carbon_Fiber_04$": [
       0.05,
       0.05
     ],
     "^Car_chrome$": [
-      0.04,
-      0.05
-    ],
-    "^Car_plastic_dark$": [
       0.06,
       0.04
     ],
+    "^Car_plastic_dark$": [
+      0.12,
+      0.03
+    ],
     "^11_Break_Disc[.]001$": "sloppy:500",
     "^Leather_Small_pads[.]001$": "sloppy:1000",
-    "^Non_Woven_Textile$": "sloppy:1500",
+    "^Non_Woven_Textile$": "sloppy:3000",
     "^Rubber_01$": 0.04,
     "^Glass$": 0.2,
     "^Brushed_Aluminium$": "sloppy:800",

@@ -1190,10 +1190,15 @@ function driverEye() {
 function cockpitGlass() {
   if (!visual) return;
   const inside = camMode === 3 && (state === 'drive' || state === 'paused');
+  // solid materials that block the driver's view (models without real glass) become see-through while inside
+  for (const m of visual.userData.blockers || []) {
+    if (m.userData._solid == null) m.userData._solid = { o: m.opacity, d: m.depthWrite };
+    m.transparent = inside; m.opacity = inside ? 0.14 : m.userData._solid.o; m.depthWrite = inside ? false : m.userData._solid.d; m.needsUpdate = true;
+  }
   visual.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-      if (!m || !m.transparent) continue;
+      if (!m || !m.transparent || m.userData._solid) continue;
       if (m.userData._op == null) m.userData._op = m.opacity;
       m.opacity = inside ? Math.min(m.userData._op, 0.16) : m.userData._op;
     }

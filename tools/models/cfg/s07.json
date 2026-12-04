@@ -109,13 +109,14 @@
  "tyre": "^tyre$",
  "wheelParts": "^(rim|disc|caliper)$",
  "latheTyre": true,
+ "steering": { "box": [0.3, 0.42, 0.76, 0.86, 0.2, 0.3], "isl": true },
  "rimRatio": 0.7,
  "simplify": {
   "^body$": [
    0.12,
    0.003
   ],
-  "^black$": 0.07,
+  "^black$": 0.3,
   "^rim$": 0.07,
   "^disc$": "sloppy:500",
   "^caliper$": 0.06,

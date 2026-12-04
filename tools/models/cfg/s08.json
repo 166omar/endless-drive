@@ -8,6 +8,7 @@
   "glass": "^Union20Mtl$",
   "lampGlass": "^Union14Mtl$",
   "tyre": "^Union1Mtl$",
+  "steering": { "box": [0.25, 0.4, 0.65, 0.85, 0.35, 0.55], "isl": true },
   "wheelParts": "^Union2Mtl$",
   "islandCuts": [
     ["^Union2Mtl$", 0.053, 0.662, -2.229, 0.03, 0.3],

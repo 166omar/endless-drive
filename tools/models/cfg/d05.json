@@ -55,10 +55,10 @@
     }
   },
   "simplify": {
-    "^InteriorPlastic$": "sloppy:3000",
-    "^Interior$": "sloppy:2500",
-    "^InteriorPlastic2$": "sloppy:800",
-    "^SteeringWheel$": "sloppy:400",
+    "^InteriorPlastic$": "sloppy:5000",
+    "^Interior$": "sloppy:5000",
+    "^InteriorPlastic2$": "sloppy:1500",
+    "^SteeringWheel$": "sloppy:3000",
     "^BrakeCaliper$": "sloppy:1000",
     "^Trim1$": 0.12,
     "^Trim2$": 0.15,
@@ -70,5 +70,8 @@
     "^Reflector$": 0.2,
     "^Windows$": 0.3,
     "^TailightFrame$": 0.3
+  },
+  "steering": {
+    "node": "SteeringWheel/"
   }
 }
