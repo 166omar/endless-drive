@@ -1,0 +1,29 @@
+{
+  "credit": "Silvia S15 by BROWNCOAT (browniecoats), CC BY 4.0, https://sketchfab.com/3d-models/403120bb1d1b484fa5987e6756ff98d9",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_d04/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/d04.glb",
+  "length": 4.445,
+  "nose": "+z",
+  "paint": "^body$",
+  "glass": "^window1$",
+  "lampGlass": "^f_light0$",
+  "drop": "^(Color_B03|material_18|Color_B012)$",
+  "tyre": "^Color_B013$",
+  "wheelParts": "^(Color_C02|black2)$",
+  "mat": {
+    "^Color_B013$": {
+      "color": [
+        0.03,
+        0.03,
+        0.032,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.9
+    }
+  },
+  "simplify": {
+    "*": 0.8,
+    "^black2$": 0.6
+  }
+}

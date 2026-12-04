@@ -1,0 +1,72 @@
+{
+  "credit": "Peugeot 205 Gti by la_freizz, CC BY 4.0, https://sketchfab.com/3d-models/b52c8e5e8070463ab1485039246f527c",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_r08/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/r08.glb",
+  "length": 3.82,
+  "nose": "+z",
+  "paint": "^paint@uv_1$",
+  "glass": "^vitres1$",
+  "drop": "^badge@",
+  "tyre": "^tyre@",
+  "wheelParts": "^(rim|caliper|disc)@",
+  "latheTyre": true,
+  "texSize": 512,
+  "mat": {
+    "^rim@": {
+      "color": [
+        0.62,
+        0.62,
+        0.64,
+        1
+      ],
+      "metal": 0.8,
+      "rough": 0.35,
+      "noTexture": true
+    },
+    "^caliper@": {
+      "color": [
+        0.6,
+        0.05,
+        0.04,
+        1
+      ],
+      "metal": 0.3,
+      "rough": 0.4,
+      "noTexture": true
+    },
+    "^disc@": {
+      "color": [
+        0.25,
+        0.25,
+        0.27,
+        1
+      ],
+      "metal": 0.8,
+      "rough": 0.5,
+      "noTexture": true
+    }
+  },
+  "simplify": {
+    "*": 0.15,
+    "^uv_moquette$": "sloppy:3000",
+    "^rim@": 0.12,
+    "^paint@uv_1$": 0.5
+  },
+  "boxCuts": [
+    [
+      "^(tyre|rim)@",
+      [
+        -0.45,
+        0.45
+      ],
+      [
+        0.0,
+        0.7
+      ],
+      [
+        -1.75,
+        -1.1
+      ]
+    ]
+  ]
+}

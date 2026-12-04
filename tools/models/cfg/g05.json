@@ -1,0 +1,29 @@
+{
+  "credit": "2019 Chevrolet Corvette C8 Stingray by Hari Prasath R (Haris3D), CC BY 4.0, https://sketchfab.com/3d-models/790c40ccff6843eab0b7b4bd18421ff8",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_g05/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/g05.glb",
+  "length": 4.63,
+  "nose": "-z",
+  "paint": "^Body_Color$",
+  "glass": "^(Windshield|Other_Glasses_than_Windshield|Dark_Engine_View_Glass)$",
+  "drop": "^(Badges|Interior_Badge|License_Plate.*|Mat_supergt.*)$",
+  "tyre": "^(Tire_Treads|Tire_Sidewall)$",
+  "wheelParts": "^(material|Brake_Disc|Painted_Black)$",
+  "latheTyre": true,
+  "texSize": 512,
+  "simplify": {
+    "*": 0.3,
+    "^Body_Color$": 0.55,
+    "^Interior$": "sloppy:2500",
+    "^Black$": 0.25,
+    "^Engine_Decals$": "sloppy:2000",
+    "^Seats.*": "sloppy:1200",
+    "^Interior_Aluminium$": "sloppy:600",
+    "^Misc$": 0.25,
+    "^material$": 0.15,
+    "^Brake_Disc$": 0.1,
+    "^Plastic$": 0.3,
+    "^Lights$": 0.3,
+    "^Taillights$": 0.4
+  }
+}

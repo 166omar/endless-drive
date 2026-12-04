@@ -1,0 +1,14 @@
+{
+  "credit": "Pagani Huaryra by unleasharun (unleasharun), CC BY 4.0, https://sketchfab.com/3d-models/9459144183d84434aabb592e540be03d",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_h06/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/h06.glb",
+  "length": 4.61,
+  "nose": "+z",
+  "paint": "^(mainbody|main_body1)$",
+  "glass": "^window$",
+  "lampGlass": "^backlight$",
+  "drop": "^(pagani|huayra)$",
+  "tyre": "^tyres$",
+  "texSize": 512,
+  "simplify": { "^mainbody$": 0.4, "^main_body1$": 0.4, "^rearviewmirror$": 0.1, "*": 0.5 }
+}

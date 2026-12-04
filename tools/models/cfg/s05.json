@@ -1,0 +1,32 @@
+{
+  "credit": "Lamborghini Huracan Evo by Ricardo_PG (RickPG001), CC BY 4.0, https://sketchfab.com/3d-models/f72666fc65d548798482044124286642",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s05/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/s05.glb",
+  "length": 4.55,
+  "nose": "+z",
+  "paint": "^(Ai_Cerpo_01|Ai_Cuerpo_02|Ai_Cuerpo_03)$",
+  "glass": "^(Ai_Vidrio_Parabrisas|Ai_RetroV)$",
+  "lampGlass": "^Ai_Vidrio_Luces$",
+  "drop": "^(Ai_Logo|Ai_Bull|Ai_PlacaN)$",
+  "dropNodes": "^Platform",
+  "tyre": "^tyre@",
+  "wheelParts": "^(rim|brake)@",
+  "latheTyre": true,
+  "texSize": 512,
+  "mat": {
+    "^rim@": { "color": [0.14, 0.14, 0.16, 1], "metal": 0.8, "rough": 0.4 },
+    "^brake@": { "color": [0.1, 0.1, 0.11, 1], "metal": 0.8, "rough": 0.5 }
+  },
+  "simplify": {
+    "*": 0.1,
+    "^rim@": "sloppy:4200",
+    "^brake@": "sloppy:1500",
+    "^New_Metal_Black$": "sloppy:28000",
+    "^New_Gray_Metal$": "sloppy:6000",
+    "^New_Light_Red$": "sloppy:3000",
+    "^New_FontLight_Blue$": "sloppy:1500",
+    "^Ai_Cerpo_01$": 0.15,
+    "^Ai_Cuerpo_02$": 0.15,
+    "^Ai_Cuerpo_03$": 0.15
+  }
+}

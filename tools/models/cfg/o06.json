@@ -1,0 +1,14 @@
+{
+  "credit": "Low poly Japan Offroad Car by Han66st (Han66st), CC BY 4.0, https://sketchfab.com/3d-models/5bde8c57de3d4be880ed6457f88636ad",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_o06/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/o06.glb",
+  "length": 3.65,
+  "nose": "+z",
+  "dropNodes": "^(Cube[.]00[2-5]_.*|Object_(29|3[0-9]|4[0-9]|5[0-9]|6[0-9]|7[0-5])|Cylinder[.]0(0[5-9]|1[0-4])_.*)$",
+  "paint": "^Material$",
+  "glass": "^Material[.]005$",
+  "copyWheels": "left",
+  "tyre": "^Material[.]003$",
+  "wheelParts": "^Material[.]00[48]$",
+  "islandCuts": [["^Material[.]003$", -0.057, 0.312, 1.318, 0.05, 1.5], ["^Material[.]003$", -0.057, 0.312, -1.029, 0.05, 1.5]]
+}

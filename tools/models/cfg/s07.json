@@ -1,0 +1,167 @@
+{
+ "credit": "Porsche 911 992 by MMC Works (@mmcworks), CC BY-NC 4.0, https://sketchfab.com/3d-models/dd10a7e346a645af8ba80be48b604854",
+ "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s07/split.glb",
+ "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/s07.glb",
+ "length": 4.57,
+ "nose": "+z",
+ "split": {
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s07/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_s07/split.glb",
+  "nose": "+z",
+  "length": 4.57,
+  "rules": [
+   {
+    "mat": "black",
+    "node": "^(dashboard|interior-cover|Seats|steering|car-floor|wiper|windows-side-frame|windows-rear-frame|Circle|rear-light-f1|rear-grill|front-sensor|front-bumper-frame|headlight-back)"
+   },
+   {
+    "mat": "glass",
+    "node": "^(windshield|windows-side_|windows-rear_|window-rear[.]001)"
+   },
+   {
+    "mat": "lamp",
+    "node": "^(headlight_|headlight-led-side|headlight-bulb|headlight-lens|front-bumper-DRL)"
+   },
+   {
+    "mat": "amber",
+    "node": "^front-indicator"
+   },
+   {
+    "mat": "tail",
+    "node": "^(taillight|rear-grill-brakelight|rear-bumper-light)"
+   },
+   {
+    "mat": "chrome",
+    "node": "^exhaust"
+   },
+   {
+    "mat": "tyre",
+    "node": "^tire-tread"
+   },
+   {
+    "mat": "rim",
+    "node": "^(wheel-complete|bolts)"
+   },
+   {
+    "mat": "disc",
+    "node": "^brake-wheel-cube"
+   },
+   {
+    "mat": "caliper",
+    "node": "^brake-caliper"
+   }
+  ],
+  "colours": {
+   "black": [
+    0.03,
+    0.03,
+    0.032
+   ],
+   "glass": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "tyre": [
+    0.025,
+    0.025,
+    0.027
+   ],
+   "rim": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "disc": [
+    0.3,
+    0.3,
+    0.32
+   ],
+   "caliper": [
+    0.55,
+    0.03,
+    0.03
+   ],
+   "lamp": [
+    0.7,
+    0.72,
+    0.75
+   ],
+   "amber": [
+    0.9,
+    0.45,
+    0.05
+   ],
+   "tail": [
+    0.5,
+    0.02,
+    0.02
+   ],
+   "chrome": [
+    0.72,
+    0.73,
+    0.75
+   ]
+  }
+ },
+ "paint": "^body$",
+ "glass": "^glass$",
+ "tyre": "^tyre$",
+ "wheelParts": "^(rim|disc|caliper)$",
+ "latheTyre": true,
+ "rimRatio": 0.7,
+ "simplify": {
+  "^body$": [
+   0.12,
+   0.003
+  ],
+  "^black$": 0.07,
+  "^rim$": 0.07,
+  "^disc$": "sloppy:500",
+  "^caliper$": 0.06,
+  "^chrome$": 0.2,
+  "^lamp$": 0.1,
+  "*": 0.3
+ },
+ "mat": {
+  "^black$": {
+   "rough": 0.7
+  },
+  "^rim$": {
+   "metal": 0.8,
+   "rough": 0.3
+  },
+  "^disc$": {
+   "metal": 0.6,
+   "rough": 0.5
+  },
+  "^chrome$": {
+   "metal": 0.9,
+   "rough": 0.22
+  },
+  "^lamp$": {
+   "emissive": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "rough": 0.2
+  },
+  "^tail$": {
+   "emissive": [
+    0.25,
+    0,
+    0
+   ],
+   "rough": 0.3
+  }
+ },
+ "paintColor": [
+  0.82,
+  0.82,
+  0.8
+ ],
+ "manifest": {
+  "length": 4.57
+ }
+}

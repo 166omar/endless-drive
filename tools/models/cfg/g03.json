@@ -1,0 +1,72 @@
+{
+  "credit": "Mercedes-Benz AMG-GT 2015 by MMC Works (mmcworks), CC BY 4.0, https://sketchfab.com/3d-models/4d9e0a8cf9a844149bf6630da83eb97b",
+  "src": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/src_g03/src.glb",
+  "out": "C:/Users/user/AppData/Local/Temp/claude/9519414f725d5b3e/cd798532-6c1a-4bfb-9ed4-f0d0e20473c6/scratchpad/out/g03.glb",
+  "length": 4.75,
+  "nose": "+z",
+  "paint": "^car-paint-v2$",
+  "glass": "^(Glass_ext|Glass_-_Clear_-_Ridged_-_UV)$",
+  "lampGlass": "^glass[.]headlights$",
+  "tyre": "^tire-low$",
+  "wheelParts": "^(Alu_ext[.]003|Brake_Disc|Brake_Hub|Car_Paint_-_All_Colors_-_Calipers|Metal_-_Chrome_-_Rough_0[.]003)$",
+  "latheTyre": true,
+  "texSize": 512,
+  "simplify": {
+    "*": 0.2,
+    "^car-paint-v2$": 0.5,
+    "^Plastic_-_Black_-_Bumpy_Small$": "sloppy:6000",
+    "^Alu_ext[.]003$": "sloppy:12000",
+    "^Brake_Disc$": 0.1,
+    "^Metal_-_Chrome$": 0.15
+  },
+  "boxCuts": [
+    [
+      "^(Metal_-_Chrome|Metal_-_Chrome_-_Rough_0[.]001|material_0|Car_Paint_-_Black)$",
+      [
+        0.85,
+        1.1
+      ],
+      [
+        0.5,
+        0.8
+      ],
+      [
+        0.4,
+        0.9
+      ]
+    ],
+    [
+      "^(Metal_-_Chrome|Metal_-_Chrome_-_Rough_0[.]001|material_0|Car_Paint_-_Black)$",
+      [
+        -1.1,
+        -0.85
+      ],
+      [
+        0.5,
+        0.8
+      ],
+      [
+        0.4,
+        0.9
+      ]
+    ]
+  ],
+  "islandCuts": [
+    [
+      "^Metal_-_Chrome$",
+      0.003,
+      0.527,
+      2.358,
+      0.03,
+      0.3
+    ],
+    [
+      "^Metal_-_Chrome$",
+      0.004,
+      0.507,
+      2.358,
+      0.03,
+      0.3
+    ]
+  ]
+}
