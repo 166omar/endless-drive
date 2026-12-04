@@ -1,6 +1,6 @@
 /* Endless Drive service worker: offline play, with updates the player approves.
    Bump CACHE on every release or phones keep the old build. */
-const CACHE = 'drive-v37';
+const CACHE = 'drive-v38';
 
 const PRECACHE = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
