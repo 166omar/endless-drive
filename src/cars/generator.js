@@ -141,6 +141,7 @@ function wheelGeo(r, w, rimHex, style) {
 
 // def: template defaults merged with the car's row. paintHex overrides def.paint.
 export function buildCar(def, paintHex) {
+  let steerAt = null;
   materials();
   const d = def;
   const paint = rgb(paintHex ?? d.paint);
@@ -407,7 +408,7 @@ export function buildCar(def, paintHex) {
     // dashboard, steering wheel on the right, two seats
     x.box(0, top + 0.05, z0 - 0.16, iw * 1.9, 0.12, 0.3, DASH);
     const sx = -iw * 0.46, sz = zOf(fm) + 0.12, headroom = roof(fm) - top - 0.12;
-    x.tube(sx, top + 0.14, z0 - 0.36, 0.16, 0.035, 12, DARK, DASH);
+    steerAt = [sx, top + 0.14, z0 - 0.36]; // the wheel itself is a separate part (it turns), built below
     x.box(sx, top + 0.1, z0 - 0.3, 0.05, 0.05, 0.14, DASH);
     for (const side of [-1, 1]) {
       const cx = side * iw * 0.46;
@@ -596,6 +597,20 @@ export function buildCar(def, paintHex) {
   addWheel(-xR, -wb / 2, wrR, twR, false);
 
   group.userData = { extraGeos, wheels, brakeMat, body, half: W / 2, wb, length: L, zFront: zF, zRear: zT, height: H, tris: merged.attributes.position.count / 3 };
+  if (steerAt) {
+    // steering wheel: tilted toward the driver, turns with the steering; the driver's-seat camera sits behind it
+    const tilt = new THREE.Group(), spin = new THREE.Group(), sm = new THREE.MeshLambertMaterial({ color: 0x1a1c20 });
+    tilt.position.set(steerAt[0], steerAt[1], steerAt[2]);
+    tilt.rotation.x = 0.38;
+    const geos = [new THREE.TorusGeometry(0.165, 0.017, 8, 28), new THREE.BoxGeometry(0.3, 0.035, 0.014), new THREE.BoxGeometry(0.035, 0.16, 0.014), new THREE.CylinderGeometry(0.045, 0.045, 0.03, 14)];
+    const parts = geos.map((gg) => new THREE.Mesh(gg, sm));
+    parts[2].position.y = -0.08; parts[3].rotation.x = Math.PI / 2;
+    for (const pm of parts) spin.add(pm);
+    tilt.add(spin); group.add(tilt);
+    extraGeos.push(...geos);
+    group.userData.steer = { obj: spin, axis: new THREE.Vector3(0, 0, -1), mat: sm };
+    group.userData.eye = new THREE.Vector3(steerAt[0], Math.min(H - 0.12, steerAt[1] + 0.2), steerAt[2] - 0.5);
+  }
   return group;
 }
 
@@ -641,6 +656,7 @@ export function disposeCar(group) {
   if (!group) return;
   group.userData.body.geometry.dispose();
   for (const eg of group.userData.extraGeos || []) eg.dispose();
+  group.userData.steer?.mat?.dispose();
   group.traverse((o) => {
     if (o.isMesh && o.material === group.userData.brakeMat) { o.geometry.dispose(); o.material.dispose(); }
   });

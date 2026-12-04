@@ -25,5 +25,9 @@
     "^Plastic$": 0.3,
     "^Lights$": 0.3,
     "^Taillights$": 0.4
+  },
+  "dropNodes": "Steering Wheel Decals",
+  "steering": {
+    "node": "Steering Wheel/"
   }
 }

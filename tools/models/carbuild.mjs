@@ -29,6 +29,12 @@
 //   lift                materials to move out along their normals (metres) so paint cannot poke through: { "mat": 0.006 }
 //   mat                 { "material": { color:[r,g,b,a], metal, rough, emissive:[r,g,b], alpha:"BLEND|OPAQUE|MASK" } }
 //   texSize             max texture size (default 1024)
+//   steering            { node: "regex on the source node path", mat: "regex on material", box: [x0,x1,y0,y1,z0,z1], isl: true }
+//                       the steering wheel (rim, spokes, hub; not the column or stalks) becomes its own node "steering_wheel",
+//                       which the game turns with the steering and uses to place the driver's-seat camera. A triangle is
+//                       taken when it passes every test given (box = baked space, metres). isl: take whole connected pieces
+//                       whose centre is in the box (max size 0.5 m) instead of single triangles.
+//                       FIND="steer|volant" node carbuild.mjs cfg.json lists parts whose node path or material matches, with their boxes.
 import fs from 'fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -50,7 +56,8 @@ const buffer = root.listBuffers()[0];
 const parts = []; // { mat, name, pos, nor, uv, idx }
 const mul = (m, v, w) => [m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12] * w, m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13] * w, m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14] * w];
 const scene = root.listScenes()[0];
-const walk = (node) => {
+const walk = (node, path = '') => {
+  path += '/' + node.getName();
   const mesh = node.getMesh();
   if (mesh && !(cfg.dropNodes && rx(cfg.dropNodes).test(node.getName()))) {
     const M = node.getWorldMatrix();
@@ -69,12 +76,12 @@ const walk = (node) => {
       }
       let idx = p.getIndices() ? new Uint32Array(p.getIndices().getArray()) : Uint32Array.from({ length: n }, (_, i) => i);
       if (det < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
-      parts.push({ mat, name: mat.getName(), pos, nor, uv, idx, hasNor: !!N });
+      parts.push({ mat, name: mat.getName(), node: path, pos, nor, uv, idx, hasNor: !!N });
     }
   }
-  node.listChildren().forEach(walk);
+  node.listChildren().forEach((ch) => walk(ch, path));
 };
-scene.listChildren().forEach(walk);
+scene.listChildren().forEach((ch) => walk(ch));
 if (!parts.length) throw new Error('no meshes found');
 
 // normalise: nose to +z, real length, centred, lowest point at y = 0
@@ -163,11 +170,28 @@ const wheelOf = (p, t) => {
   for (let w = 0; w < 4; w++) { const W = wheelInfo[w]; if (c[0] < W.x0 - pad - 0.02 || c[0] > W.x1 + pad + 0.02) continue; if (Math.hypot(c[1] - W.c[1], c[2] - W.c[2]) <= W.r + pad + (isTyre ? 0.02 : 0)) return w; }
   return -1;
 };
-// groups[0] = body, groups[1..4] = wheels; each: Map(materialName -> part)
-const groups = [new Map(), new Map(), new Map(), new Map(), new Map()];
+if (process.env.FIND) {
+  const re = new RegExp(process.env.FIND, 'i');
+  for (const p of parts) if (re.test(p.node) || re.test(p.name)) { const b = bounds([p]); console.log(String(p.idx.length / 3).padStart(7), p.name.padEnd(22), p.node.slice(-60).padEnd(60), 'c', b.mn.map((v, k) => ((v + b.mx[k]) / 2).toFixed(2)).join(' '), ' s', b.mn.map((v, k) => (b.mx[k] - v).toFixed(2)).join(' ')); }
+  process.exit(0);
+}
+// steering wheel: which triangles of a part belong to it
+const ST = cfg.steering ? { node: rx(cfg.steering.node), mat: rx(cfg.steering.mat), box: cfg.steering.box, isl: cfg.steering.isl } : null;
+const inBox6 = (c, b) => c[0] >= b[0] && c[0] <= b[1] && c[1] >= b[2] && c[1] <= b[3] && c[2] >= b[4] && c[2] <= b[5];
+const steerSet = (p) => {
+  if (!ST || (ST.node && !ST.node.test(p.node)) || (ST.mat && !ST.mat.test(p.name))) return null;
+  if (!ST.box) return ST.node || ST.mat ? 'all' : null;
+  const set = new Set();
+  if (ST.isl) { for (const o of islandsOf(p)) if (inBox6(o.c, ST.box) && Math.max(...o.s) <= 0.5) for (const t of o.tris) set.add(t); }
+  else for (let t = 0; t < p.idx.length; t += 3) if (inBox6(triCentroid(p, t), ST.box)) set.add(t);
+  return set;
+};
+// groups[0] = body, groups[1..4] = wheels, groups[5] = steering wheel; each: Map(materialName -> part)
+const groups = [new Map(), new Map(), new Map(), new Map(), new Map(), new Map()];
+let steerTris = 0;
 for (const p of parts) {
-  const lists = [[], [], [], [], []];
-  for (let t = 0; t < p.idx.length; t += 3) { const g = wheelInfo.length ? wheelOf(p, t) + 1 : 0; lists[g].push(p.idx[t], p.idx[t + 1], p.idx[t + 2]); }
+  const lists = [[], [], [], [], [], []], st = steerSet(p);
+  for (let t = 0; t < p.idx.length; t += 3) { const g = st && (st === 'all' || st.has(t)) ? 5 : wheelInfo.length ? wheelOf(p, t) + 1 : 0; if (g === 5) steerTris++; lists[g].push(p.idx[t], p.idx[t + 1], p.idx[t + 2]); }
   lists.forEach((l, g) => { if (!l.length) return; const q = { ...p, idx: new Uint32Array(l) }; const k = p.name; if (!groups[g].has(k)) groups[g].set(k, []); groups[g].get(k).push(q); });
 }
 
@@ -308,6 +332,11 @@ const buildNode = (name, map, wheel) => {
 };
 buildNode('car', groups[0], null);
 for (let w = 0; w < 4; w++) if (groups[w + 1].size) buildNode(WHEELS[w], groups[w + 1], wheelInfo[w]);
+if (groups[5].size) {
+  const b = bounds([...groups[5].values()].flat());
+  console.log('steering wheel:', steerTris, 'tris, centre', b.mn.map((v, k) => ((v + b.mx[k]) / 2).toFixed(2)).join(' '), 'size', b.mn.map((v, k) => (b.mx[k] - v).toFixed(2)).join(' '), '(expect about 0.35-0.40 wide and tall, x = driver side)');
+  buildNode('steering_wheel', groups[5], null);
+} else if (ST) console.log('steering wheel: NOTHING matched');
 
 await doc.transform(prune({ keepLeaves: false }), dedup(), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [cfg.texSize || 1024, cfg.texSize || 1024], quality: 82 }));
 if (process.env.REPORT) { const by = new Map(); for (const [node, src, , n] of report) { const k = (node === 'car' ? '' : 'W:') + src; by.set(k, (by.get(k) || 0) + n); } console.log([...by].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, n]) => String(n).padStart(7) + ' ' + k).join('\n')); }

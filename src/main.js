@@ -338,6 +338,7 @@ async function upgradeToModel() {
     visual.position.copy(pos);
     visual.rotation.copy(rot);
     if (car) car.visual = visual;
+    cockpitGlass();
   } catch (e) {
     console.warn('Model for ' + d.id + ' could not be loaded, keeping the built-in car.', e);
   }
@@ -384,7 +385,7 @@ function toMenu() {
   if (car) savePos();
   stopEngine();
   stopMusic();
-  state = 'menu';
+  state = 'menu'; cockpitGlass();
   garage.add(visual);
   restWheels(visual);
   visual.position.set(0, 0, 0);
@@ -565,7 +566,7 @@ function startDrive() {
     camYaw = car.yaw;
     snapCam = true;
     resize();
-    state = 'drive';
+    state = 'drive'; cockpitGlass();
     show('hud');
     $('hUnit').textContent = unitName();
     startEngine(curSpec().audio);
@@ -589,7 +590,7 @@ function pause() {
 }
 function resume() {
   $('pause').classList.remove('on');
-  state = 'drive';
+  state = 'drive'; cockpitGlass();
   setMuted(save.sound !== 'on');
   startMusic(save.music);
 }
@@ -667,6 +668,9 @@ function stepDrive(dt) {
     // real models have tight wheel arches: past about 18 degrees the tyre swings out through the fender
     if (w.front) w.pivot.rotation.y = visual.userData.model ? clamp(car.steer, -0.32, 0.32) : car.steer;
   }
+  // steering wheel follows the steering (seen from the driver's seat, left turn = anticlockwise)
+  const stw = visual.userData.steer;
+  if (stw) stw.obj.quaternion.setFromAxisAngle(stw.axis, car.steer * 2.6);
   visual.userData.brakeMat.color.setHex(car.braking ? 0xff2a2a : 0x8a1010);
   blob.visible = !SHADOWS;
   if (SHADOWS) {
@@ -717,7 +721,13 @@ function stepDrive(dt) {
   }
   const lookYaw = camYaw + look.yaw, turned = Math.min(1, Math.abs(look.yaw) * 2 + Math.abs(look.pitch) * 2);
   fwd.set(Math.sin(lookYaw), 0, Math.cos(lookYaw));
-  if (camMode === 2) {
+  if (camMode === 3) {
+    // driver's seat: the camera rides with the body, behind the steering wheel
+    visual.updateMatrixWorld(true);
+    camera.position.copy(driverEye()).applyMatrix4(visual.matrixWorld);
+    qCam.setFromEuler(eCam.set(clamp(-look.pitch * 0.6, -0.5, 0.25), Math.PI + clamp(look.yaw, -2.3, 2.3), 0, 'YXZ'));
+    camera.quaternion.copy(visual.quaternion).multiply(qCam);
+  } else if (camMode === 2) {
     // bonnet view: just ahead of the windscreen base
     const dd = def.def, ahead = dd.wb / 2 + dd.fo - dd.cowlF * dd.L + 0.25, hy = dd.cowlH + 0.2;
     camera.position.set(lx + fwd.x * ahead, car.y + hy, lz + fwd.z * ahead);
@@ -737,7 +747,9 @@ function stepDrive(dt) {
     }
     camera.lookAt(lx + fwd.x * 5 * (1 - turned), car.y + 1.05, lz + fwd.z * 5 * (1 - turned));
   }
-  const fov = 60 + 20 * sf * sf + (car.nosOn ? 7 : 0);
+  const fov = camMode === 3 ? 74 + 6 * sf * sf : 60 + 20 * sf * sf + (car.nosOn ? 7 : 0);
+  const near = camMode === 3 ? 0.06 : 0.3;
+  if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); }
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
 
@@ -1161,10 +1173,31 @@ function boot() {
   setupInstall();
 }
 function nextCam() {
-  camMode = (camMode + 1) % 3;
+  camMode = (camMode + 1) % 4;
   save.cam = camMode;
   persist();
   snapCam = true;
+  cockpitGlass();
+}
+// Driver's seat: where the eyes are (car space). Real models and generated cars give it; otherwise a sensible guess.
+const qCam = new THREE.Quaternion(), eCam = new THREE.Euler(), eyeGuess = new THREE.Vector3();
+function driverEye() {
+  if (visual.userData.eye) return visual.userData.eye;
+  const dd = def.def;
+  return eyeGuess.set(-dd.W * 0.18, Math.min(dd.H - 0.24, (dd.cowlH || dd.H * 0.7) + 0.16), dd.wb / 2 + dd.fo - (dd.cowlF || 0.3) * dd.L - 0.78);
+}
+// From inside, dark tinted glass would hide the road: make the windows clear in the driver's view, and put them back after.
+function cockpitGlass() {
+  if (!visual) return;
+  const inside = camMode === 3 && (state === 'drive' || state === 'paused');
+  visual.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || !m.transparent) continue;
+      if (m.userData._op == null) m.userData._op = m.opacity;
+      m.opacity = inside ? Math.min(m.userData._op, 0.16) : m.userData._op;
+    }
+  });
 }
 
 // "Install" button: puts the game on the home screen like an app

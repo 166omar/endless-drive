@@ -201,8 +201,40 @@ export async function loadCarModel(entry, def, paintHex, env) {
     }
   }
 
+  // 5) steering wheel: a part named "steering_wheel" turns with the steering; the driver's eyes sit behind it
+  let steer = null, eye = null;
+  const swObj = src.getObjectByName('steering_wheel');
+  if (swObj) {
+    const pts = [], v3 = new THREE.Vector3();
+    swObj.updateWorldMatrix(true, true);
+    swObj.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, step = Math.max(1, Math.floor(P.count / 1500)); for (let i = 0; i < P.count; i += step) pts.push(v3.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).clone()); });
+    if (pts.length > 8) {
+      const mean = new THREE.Vector3(); for (const p of pts) mean.add(p); mean.divideScalar(pts.length);
+      // the wheel's axis is the direction in which its points spread least
+      let xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+      for (const p of pts) { const a = p.x - mean.x, b = p.y - mean.y, c2 = p.z - mean.z; xx += a * a; xy += a * b; xz += a * c2; yy += b * b; yz += b * c2; zz += c2 * c2; }
+      const tr = xx + yy + zz, axis = new THREE.Vector3(0.1, 0.4, -0.9).normalize();
+      for (let it = 0; it < 60; it++) { const { x, y, z } = axis; axis.set((tr - xx) * x - xy * y - xz * z, -xy * x + (tr - yy) * y - yz * z, -xz * x - yz * y + (tr - zz) * z).normalize(); }
+      if (axis.z > 0) axis.negate(); // point it at the driver (toward the back of the car)
+      // centre: middle of the rim's extent across the wheel plane
+      const u = new THREE.Vector3(1, 0, 0).addScaledVector(axis, -axis.x).normalize(), w2 = new THREE.Vector3().crossVectors(axis, u);
+      let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9, am = 0;
+      for (const p of pts) { v3.subVectors(p, mean); const a = v3.dot(u), b = v3.dot(w2); if (a < u0) u0 = a; if (a > u1) u1 = a; if (b < w0) w0 = b; if (b > w1) w1 = b; am += v3.dot(axis); }
+      const centre = mean.clone().addScaledVector(u, (u0 + u1) / 2).addScaledVector(w2, (w0 + w1) / 2);
+      const pivot = new THREE.Group();
+      pivot.position.copy(centre);
+      group.add(pivot);
+      pivot.updateMatrixWorld(true);
+      pivot.attach(swObj);
+      steer = { obj: pivot, axis };
+      eye = centre.clone().addScaledVector(axis, 0.5);
+      eye.y = Math.min(def.H - 0.14, Math.max(eye.y + 0.05, centre.y + 0.14));
+    }
+  }
+  if (entry.eye) eye = new THREE.Vector3(entry.eye[0], entry.eye[1], entry.eye[2]);
+
   group.userData = {
-    wheels, brakeMat: new THREE.MeshBasicMaterial(), model: true, painted: [...painted.values()],
+    wheels, brakeMat: new THREE.MeshBasicMaterial(), model: true, painted: [...painted.values()], steer, eye,
     half: def.W / 2, wb: def.wb, length: def.L, height: def.H, tris: Math.round(tris), credit: entry.credit || '',
   };
   return group;
