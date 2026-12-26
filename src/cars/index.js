@@ -10,6 +10,7 @@ import offroad from './data/offroad.js';
 import special from './data/special.js';
 import { NAMES } from './names.js';
 import { resolve } from './templates.js';
+import { VOICE } from './sounds.js';
 
 export const CATEGORIES = [
   { id: 'hyper', name: 'Hypercars', rows: hyper },
@@ -70,6 +71,7 @@ export function specFrom(row, def, cat) {
     maxSteer: row.steer ?? 0.52, steerFall: 0.055,
     gears: row.gears ?? 6, drv: row.drv ?? 'rwd',
     audio: ENGINE[row.id] || 'v8',
+    voice: VOICE[row.id] || null,
   };
 }
 

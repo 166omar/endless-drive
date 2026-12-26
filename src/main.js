@@ -623,7 +623,7 @@ function startDrive() {
     state = 'drive'; cockpitGlass(); carShine();
     show('hud');
     $('hUnit').textContent = unitName();
-    startEngine(curSpec().audio);
+    startEngine(curSpec().audio, curSpec().voice);
     startMusic(save.music);
     setMuted(save.sound !== 'on');
     setTimeout(() => { $('hint').style.opacity = 0; }, 6000);

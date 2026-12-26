@@ -44,9 +44,12 @@ export const ENGINES = {
   ev: { name: 'Electric', ev: true },
 };
 
+// A car's own voice: its engine type with that car's differences laid over it (src/cars/sounds.js).
+export const voiceOf = (key, voice) => (voice ? { ...(ENGINES[key] || ENGINES.v8), ...voice } : ENGINES[key] || ENGINES.v8);
+
 // Harmonic strengths for one engine cycle (used to build the oscillator's wave).
 export function engineHarmonics(key, n = 64) {
-  const e = ENGINES[key] || ENGINES.v8;
+  const e = typeof key === 'string' ? ENGINES[key] || ENGINES.v8 : key;
   const real = new Float32Array(n + 1), imag = new Float32Array(n + 1);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
@@ -63,6 +66,18 @@ export function engineHarmonics(key, n = 64) {
       }
     }
   });
+  // `orders`: how loud each crank order is next to the firing order (measured from recordings of the
+  // real car, or set by ear). `rest` scales every order that is not listed.
+  if (e.orders) {
+    const kf = e.fire.reduce((a, b) => a + b.length, 0), ref = Math.hypot(real[kf], imag[kf]) || 1;
+    for (let k = 1; k <= n; k++) {
+      if (k === kf) continue;
+      const want = e.orders[k / 2], mag = Math.hypot(real[k], imag[k]);
+      if (want == null) { real[k] *= e.rest ?? 1; imag[k] *= e.rest ?? 1; continue; }
+      if (mag > ref * 1e-3) { real[k] *= (want * ref) / mag; imag[k] *= (want * ref) / mag; }
+      else { const ph = rnd() * 6.283; real[k] = want * ref * Math.cos(ph); imag[k] = want * ref * Math.sin(ph); }
+    }
+  }
   return { real, imag };
 }
 
@@ -82,8 +97,8 @@ function noiseBuffer() {
 // Builds the sound chain on any audio context (the live one or an offline test one).
 // Two layers share the firing pattern: a tone, and exhaust "breath" (noise let through
 // in a burst at every firing pulse). The breath is what stops it sounding like a buzzer.
-export function buildEngine(ac, key, noise) {
-  const e = ENGINES[key] || ENGINES.v8;
+export function buildEngine(ac, key, noise, voice) {
+  const e = voiceOf(key, voice);
   const master = ac.createGain();
   master.gain.value = 0;
   master.connect(ac.destination);
@@ -102,7 +117,7 @@ export function buildEngine(ac, key, noise) {
     n.connect(nf); nf.connect(ng); ng.connect(master);
     return { e, master, evO: o, evNf: nf, evNg: ng, stop() { o.stop(); n.stop(); master.disconnect(); } };
   }
-  const { real, imag } = engineHarmonics(key);
+  const { real, imag } = engineHarmonics(e);
   const wave = ac.createPeriodicWave(real, imag);
   const osc = ac.createOscillator();
   osc.setPeriodicWave(wave);
@@ -129,7 +144,7 @@ export function buildEngine(ac, key, noise) {
     const pk = ac.createBiquadFilter();
     pk.type = 'peaking';
     pk.frequency.value = hz;
-    pk.Q.value = 1.3;
+    pk.Q.value = e.q ?? 1.3;
     pk.gain.value = db * 0.8;
     node.connect(pk);
     node = pk;
@@ -178,22 +193,23 @@ export function setEngine(en, t, rpm, throttle, speedFrac, vol = 1) {
   en.tone.gain.setTargetAtTime(racing ? 0.75 : 0.55, t, 0.05);
   en.nband.frequency.setTargetAtTime(300 + revs * 0.12 + throttle * 500, t, 0.06);
   en.depth.gain.setTargetAtTime(0.5 + throttle * 0.9, t, 0.05);
-  en.breath.gain.setTargetAtTime((racing ? 0.5 : 0.9) * (0.35 + throttle * 0.65), t, 0.05);
-  en.lp.frequency.setTargetAtTime(320 + revs * (racing ? 0.4 : 0.22) + throttle * (700 + e.rasp * (racing ? 2600 : 1100)), t, 0.05);
+  en.breath.gain.setTargetAtTime((e.breath ?? 1) * (racing ? 0.5 : 0.9) * (0.35 + throttle * 0.65), t, 0.05);
+  en.lp.frequency.setTargetAtTime((e.bright ?? 1) * (320 + revs * (racing ? 0.4 : 0.22) + throttle * (700 + e.rasp * (racing ? 2600 : 1100))), t, 0.05);
   if (en.tf) {
     en.tf.frequency.setTargetAtTime(1800 + rpm * 2600, t, 0.15);
     en.tg.gain.setTargetAtTime(e.turbo * throttle * rpm * 0.02, t, throttle > 0 ? 0.3 : 0.06);
   }
-  en.master.gain.setTargetAtTime(vol * (e.quiet ?? 1) * (0.07 + throttle * 0.09 + rpm * 0.05), t, 0.06);
+  en.master.gain.setTargetAtTime(vol * (e.quiet ?? 1) * (e.vol ?? 1) * (0.07 + throttle * 0.09 + rpm * 0.05), t, 0.06);
 }
 
-export function startEngine(key) {
+export function startEngine(key, voice) {
   try {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
     stopEngine();
     if (!startEngine.noise) startEngine.noise = noiseBuffer();
-    engine = buildEngine(ctx, key, startEngine.noise);
+    engine = buildEngine(ctx, key, startEngine.noise, voice);
+    lastThr = 0;
     if (!wind) {
       const src = ctx.createBufferSource();
       src.buffer = startEngine.noise;
@@ -243,10 +259,31 @@ export function stopEngine() {
   if (skid && ctx) skid.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
 }
 
+let lastThr = 0;
+function crack(at, level, hz) {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = startEngine.noise;
+  f.type = 'bandpass';
+  f.frequency.value = hz * (0.7 + Math.random() * 0.9);
+  f.Q.value = 0.8;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.linearRampToValueAtTime((0.1 + Math.random() * 0.12) * level, at + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05 + Math.random() * 0.06);
+  s.connect(f); f.connect(g); g.connect(ctx.destination);
+  s.start(at, Math.random());
+  s.stop(at + 0.2);
+}
 export function updateEngine(rpm, throttle, speedFrac) {
   if (!engine || !ctx) return;
   const t = ctx.currentTime;
   setEngine(engine, t, rpm, throttle, speedFrac, muted ? 0 : 1);
+  // lifting off at high revs: unburnt fuel cracks and pops in the exhaust (only cars whose voice has `pop`)
+  const pop = engine.e.pop || 0;
+  if (pop && !muted && lastThr > 0.6 && throttle < 0.08 && rpm > 0.45) {
+    const n = 2 + Math.floor(Math.random() * (2 + pop * 5));
+    for (let i = 0; i < n; i++) crack(t + 0.06 + i * (0.05 + Math.random() * 0.13), pop, engine.e.popHz || 260);
+  }
+  lastThr += (throttle - lastThr) * 0.25;
   if (wind) {
     wind.gain.gain.setTargetAtTime(muted ? 0 : speedFrac * speedFrac * 0.14, t, 0.1);
     wind.filter.frequency.setTargetAtTime(350 + speedFrac * 900, t, 0.1);
