@@ -5,6 +5,8 @@ import alpine from './world/themes/alpine.js';
 import highway from './world/themes/highway.js';
 import trail from './world/themes/trail.js';
 import wild from './world/themes/wild.js';
+import city from './world/themes/city.js';
+import { Post, PlanarReflection } from './fx/post.js';
 import { makeSuspension, stepSuspension, applySuspension, restWheels } from './suspension.js';
 import { Traffic, trafficMaterial } from './world/traffic.js';
 import { CARS, CATEGORIES, carById, UPGRADES, MAX_LEVEL, upgradeCost, tunedSpec } from './cars/index.js';
@@ -72,7 +74,7 @@ fitOrientation();
 const params = new URLSearchParams(location.search);
 if (params.get('q') && QUALITY[params.get('q')]) save.quality = params.get('q');
 if (params.get('car')) save.carId = params.get('car');
-const THEMES = { alpine, highway, trail, wild };
+const THEMES = { alpine, highway, trail, wild, city };
 if (params.get('map') && THEMES[params.get('map')]) save.map = params.get('map');
 let THEME = THEMES[save.map] || alpine;
 
@@ -80,8 +82,20 @@ let THEME = THEMES[save.map] || alpine;
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: save.quality !== 'low', powerPreference: 'high-performance' });
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2600);
+camera.layers.enable(1); // layer 1: things left out of the road's mirror picture (rain)
 const ULTRA = save.quality === 'ultra';
 if (ULTRA) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; }
+// Medium and above: every driving frame goes through the glow and colour-grade pass (src/fx/post.js),
+// and maps with a wet road get a mirror picture of the scene to reflect.
+const FXQ = save.quality !== 'low' && params.get('fx') !== '0';
+const post = FXQ ? new Post(renderer, { levels: save.quality === 'medium' ? 4 : 5, samples: 4 }) : null;
+const refl = FXQ ? new PlanarReflection(renderer, post.type) : null;
+const REFL_SCALE = { medium: 0.4, high: 0.5, ultra: 0.7 }[save.quality] || 0.4;
+const bufSize = new THREE.Vector2();
+// the look of an ordinary daytime map: a gentle film grade and a little glow
+const DAY_LOOK = { aces: ULTRA, exposure: ULTRA ? 1.25 : 1, bloom: ULTRA ? 0.18 : 0.24, threshold: ULTRA ? 1.9 : 0.9, knee: 0.3, sat: 1.1, contrast: 1.07, shadow: [0.95, 0.99, 1.06], high: [1.05, 1.01, 0.95], vignette: 0.24, grain: 0.012 };
+const DAY_LIGHT = { hemi: [0xdfeeff, 0x6b6f5c, 1.15], sun: [0xfff3dc, 2.0] };
+let fx = null; // extra scenery and lighting that a map brings (Night City)
 function resize() {
   fitOrientation();
   const q = QUALITY[save.quality];
@@ -94,6 +108,11 @@ function resize() {
   camera.updateProjectionMatrix();
   gCam.aspect = camera.aspect;
   gCam.updateProjectionMatrix();
+  if (post) {
+    renderer.getDrawingBufferSize(bufSize);
+    post.setSize(bufSize.x, bufSize.y);
+    refl.setSize(bufSize.x * REFL_SCALE, bufSize.y * REFL_SCALE);
+  }
 }
 
 // ---------- driving scene ----------
@@ -145,7 +164,7 @@ const carEnv = ULTRA ? (() => {
 const sunDir = new THREE.Vector3(...THEME.sun).normalize(), sunUp = new THREE.Vector3(0, 1, 0), sunR = new THREE.Vector3(), sunU = new THREE.Vector3();
 const castAll = (v) => { if (SHADOWS) v.traverse((o) => { if (o.isMesh && !o.userData.glass) o.castShadow = true; }); };
 // sky dome with a top-to-horizon gradient
-const sky = (() => {
+function buildSky(THEME) {
   const g = new THREE.SphereGeometry(1800, ULTRA ? 64 : 20, ULTRA ? 32 : 10);
   const top = new THREE.Color(THEME.sky.top), hor = new THREE.Color(THEME.sky.horizon), c = new THREE.Color();
   const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
@@ -171,7 +190,7 @@ const sky = (() => {
       prev = p;
     }
   }
-  const cloud = [0.97, 0.98, 1];
+  const cloud = THEME.sky.cloud || [0.97, 0.98, 1];
   for (let c = 0; c < 18; c++) {
     const a = rnd() * Math.PI * 2, rad = 900 + rnd() * 600, y = 380 + rnd() * 320;
     const cx = Math.cos(a) * rad, cz = Math.sin(a) * rad;
@@ -181,8 +200,35 @@ const sky = (() => {
   fm.renderOrder = -1;
   m.add(fm);
   return m;
-})();
+}
+let sky = buildSky(THEME);
 scene.add(sky);
+// Sky, light and colour grade follow the map being driven.
+function applyLook() {
+  const lg = THEME.light || DAY_LIGHT;
+  hemi.color.setHex(lg.hemi[0]); hemi.groundColor.setHex(lg.hemi[1]); hemi.intensity = lg.hemi[2];
+  sun.color.setHex(lg.sun[0]); sun.intensity = lg.sun[1];
+  sunDir.set(...THEME.sun).normalize();
+  sun.position.copy(sunDir);
+  scene.remove(sky);
+  sky.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  sky = buildSky(THEME);
+  scene.add(sky);
+  if (post) post.setLook(THEME.look || DAY_LOOK);
+}
+// Car paint is lit mostly by a bright studio reflection; at night that is turned down while driving.
+function carShine() {
+  if (!visual) return;
+  const k = (state === 'drive' || state === 'paused' || state === 'loading') && THEME.carShine ? THEME.carShine : 1;
+  visual.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || m.envMapIntensity == null || !m.envMap) continue;
+      if (m.userData._shine == null) m.userData._shine = m.envMapIntensity;
+      m.envMapIntensity = m.userData._shine * k;
+    }
+  });
+}
 // soft shadow patch under the car
 const blob = (() => {
   const cv = document.createElement('canvas');
@@ -339,6 +385,7 @@ async function upgradeToModel() {
     visual.rotation.copy(rot);
     if (car) car.visual = visual;
     cockpitGlass();
+    carShine();
   } catch (e) {
     console.warn('Model for ' + d.id + ' could not be loaded, keeping the built-in car.', e);
   }
@@ -385,7 +432,7 @@ function toMenu() {
   if (car) savePos();
   stopEngine();
   stopMusic();
-  state = 'menu'; cockpitGlass();
+  state = 'menu'; cockpitGlass(); carShine();
   garage.add(visual);
   restWheels(visual);
   visual.position.set(0, 0, 0);
@@ -409,7 +456,7 @@ let pickCat = 'all', pickBrand = 'all', cameFrom = 'menu';
 function toCars(from) {
   finishRace(true); // changing car mid-race counts as giving up
   cameFrom = from;
-  state = 'cars';
+  state = 'cars'; carShine();
   garage.add(visual);
   restWheels(visual);
   visual.position.set(0, 0, 0);
@@ -532,8 +579,15 @@ function startDrive() {
       if (world) world.dispose();
       world = new EndlessWorld(scene, THEME, save.seed, q);
       worldKey = key;
-      scene.fog.near = q.view * 0.42;
-      scene.fog.far = q.view * 0.98;
+      if (fx) { fx.dispose(); fx = null; }
+      if (THEME.makeFx) {
+        fx = THEME.makeFx({ scene, road: world.road, view: q.view, level: save.quality, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+        world.mat.dispose();
+        world.mat = fx.ground;
+      }
+      applyLook();
+      scene.fog.near = q.view * (THEME.fogNear ?? 0.42);
+      scene.fog.far = q.view * (THEME.fogFar ?? 0.98);
       scene.fog.color.setHex(THEME.sky.fog);
       scene.background.setHex(THEME.sky.fog);
       car = null;
@@ -566,7 +620,7 @@ function startDrive() {
     camYaw = car.yaw;
     snapCam = true;
     resize();
-    state = 'drive'; cockpitGlass();
+    state = 'drive'; cockpitGlass(); carShine();
     show('hud');
     $('hUnit').textContent = unitName();
     startEngine(curSpec().audio);
@@ -752,6 +806,7 @@ function stepDrive(dt) {
   if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); }
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
+  if (fx) fx.update(dt, performance.now() / 1000, car, visual.position.y, world.origin, camera, traffic);
 
   updateEngine(car.rpm, inp.throttle, clamp(Math.abs(car.v) / 100, 0, 1));
   updateHud();
@@ -789,15 +844,28 @@ function stepGarage(dt) {
 }
 
 // ---------- loop ----------
+// If a phone cannot keep up with the effects (under 22 frames a second for 6 seconds), they are
+// switched off and stay off until the graphics level is changed in Settings.
+let slowFor = 0;
+function watchSpeed() {
+  if (!post || save.fxOff || state !== 'drive') { slowFor = 0; return; }
+  slowFor = fps > 0 && fps < 22 ? slowFor + 1 : 0;
+  if (slowFor >= 6) { save.fxOff = true; persist(); if (fx) fx.reflectBegin(); toast('Effects turned down to keep the game smooth', 4000); }
+}
+function draw(t) {
+  if (!post || save.fxOff) { renderer.render(scene, camera); return; }
+  if (fx && fx.reflect) { fx.reflectBegin(); refl.render(scene, camera, fx.planeY); fx.reflectEnd(refl); }
+  post.render(scene, camera, t / 1000);
+}
 let last = performance.now(), autoSpeed = 60, frames = 0, fpsT = 0, fps = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   frames++;
-  if (t - fpsT > 1000) { fps = (frames * 1000) / (t - fpsT); frames = 0; fpsT = t; }
-  if (state === 'drive') { stepDrive(dt); renderer.render(scene, camera); }
-  else if (state === 'paused') renderer.render(scene, camera);
+  if (t - fpsT > 1000) { fps = (frames * 1000) / (t - fpsT); frames = 0; fpsT = t; watchSpeed(); }
+  if (state === 'drive') { stepDrive(dt); draw(t); }
+  else if (state === 'paused') draw(t);
   else if (state === 'menu' || state === 'cars') { stepGarage(dt); renderer.render(garage, gCam); }
 }
 
@@ -828,6 +896,7 @@ function closeSettings() {
   hSpeed = -1; hTrip = '';
   resize();
   if (save.quality !== qualityBefore) {
+    save.fxOff = false; // a new graphics level gets a fresh try at the effects
     // graphics level changes sharpness, shadows and materials, so restart cleanly
     try { localStorage.setItem('endlessDrive1', JSON.stringify(save)); } catch (e) { /* storage blocked */ }
     location.reload();
@@ -1251,7 +1320,7 @@ function registerSW() {
 window.__ed = {
   get visual() { return visual; },
   get state() { return state; }, race, star, get doubleT() { return doubleT; }, pointsMult, startRace, finishRace, get speedRate() { return speedRate; }, musicPlaying, isLocked, openUnlock, look, get winch() { return winch; }, toggleWinch, openUpgrades, curSpec, get sus() { return sus; }, get tokens() { return { run: runTokens, chain, saved: save.tokens || 0 }; }, get traffic() { return traffic; }, tune, get car() { return car; }, get world() { return world; }, get fps() { return fps; },
-  renderer, save, CARS,
+  renderer, save, CARS, get fx() { return fx; }, post,
   setAuto(on, speed = 60) { auto = on; autoSpeed = speed; },
   pickCar, startDrive, toMenu, toCars, pause, toast,
   // run the simulation without drawing (for long-distance checks)
